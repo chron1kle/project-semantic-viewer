@@ -6,6 +6,9 @@ dist/
 frontend/dist/
 *.tsbuildinfo
 
+# large demo data (download separately with release packages)
+demo.bundle.json
+
 # temporary / test artifacts
 .test-out.txt
 compiler/.tmp/

@@ -14,6 +14,8 @@ const TOPICS = {
   protocol: path.join(PROTOCOL_DIR, 'PSIL-Feature-Protocol-0.5.md'),
   'stage-annotations': path.join(PROTOCOL_DIR, 'PSIL-Stage-Annotations-0.5.md'),
   'runtime-modules': path.join(PROTOCOL_DIR, 'PSIL-Runtime-Modules-0.5.md'),
+  interfaces: path.join(PROTOCOL_DIR, 'PSIL-Interface-Skeleton-0.5.md'),
+  granularity: path.join(PROTOCOL_DIR, 'PSIL-Implementation-Details-0.5.md'),
   diagnostics: path.join(PROTOCOL_DIR, 'PSIL-Diagnostics-0.5.md'),
   artifact: path.join(PROTOCOL_DIR, 'PSIL-Artifact-0.5.md'),
   schema: path.join(PROTOCOL_DIR, 'protocol-0.5.schema.json'),

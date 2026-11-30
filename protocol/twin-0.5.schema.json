@@ -39,7 +39,45 @@
     },
     "implementationGraph": {
       "type": "object",
-      "required": ["symbols", "calls", "references"]
+      "required": ["symbols", "calls", "references"],
+      "properties": {
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "symbol", "kind", "line", "arms"],
+            "properties": {
+              "id": { "type": "string" },
+              "symbol": { "type": "string" },
+              "kind": { "type": "string" },
+              "condition": { "type": ["string", "null"] },
+              "parent": { "type": ["string", "null"] },
+              "parentArm": { "type": ["string", "null"] },
+              "depth": { "type": "number" },
+              "arms": { "type": "array" },
+              "guarantee": { "type": "string" }
+            }
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "kind", "file", "line"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "kind": { "type": "string" },
+              "file": { "type": "string" },
+              "line": { "type": "number" },
+              "doc": { "type": ["string", "null"] },
+              "members": { "type": "array" },
+              "usedBy": { "type": "array" },
+              "guarantee": { "type": "string" }
+            }
+          }
+        }
+      }
     },
     "runtimeModules": { "type": "object" },
     "interfaces": { "type": "object" },

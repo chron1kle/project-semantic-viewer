@@ -58,4 +58,4 @@ SCENARIO --observedIn--> TRACE
 
 ## 7. 视图声明
 
-默认四视图：`view:features`、`view:feature-chain`、`view:stage`、`view:evidence`；可在协议 `views` 中覆盖。
+默认视图：`view:features`、`view:feature-chain`、`view:stage`、`view:flow`、`view:types`、`view:evidence`、`view:runtime`；可在协议 `views` 中覆盖。

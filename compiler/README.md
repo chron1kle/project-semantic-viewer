@@ -20,6 +20,9 @@ npm run compile
 node bin/psil.mjs compile example/skeleton-project.psil.json   # 骨架模式（不读源码）
 node bin/psil.mjs adapters                                       # 查看支持语言
 node bin/psil.mjs verify example/testing-case.bundle.json   # 执行独立测试案例
+node bin/psil.mjs flow example/project-twin.json stage:ordering/submit-order/validate-cart
+node bin/psil.mjs symbol example/project-twin.json "ts:src/order.ts#validateCart"
+node bin/psil.mjs types example/project-twin.json
 npm run build           # 复制到 ../dist/compiler/
 ```
 
@@ -46,6 +49,7 @@ Bundle 把它们放在同一物理文件里，但逻辑上仍保持输入 / 输�
 - 根索引：`features/scenarios/stages/outcomes`，调用图降级为 `implementationGraph`。
 - 证据：AST 事实、Claim/Guarantee、五层路径与完整性 Hash 不退化。
 - 运行时模块：条件、输入来源、格式标准、输出消费者、状态联动均可追溯。
+- 实现细节层：`Decision` 记录方法内条件 / 分支 / 调用 / 出口，`types` 记录对象类型成员、用途与使用点；声明分支用 `@psil.branch` 对齐。
 - 不伪造测试 / Trace 证据；缺口通过 `PATH_DIVERGENCE` 显式报告。
 
 规范见 `../protocol/README.md`。前端项目见 `../frontend/README.md`。

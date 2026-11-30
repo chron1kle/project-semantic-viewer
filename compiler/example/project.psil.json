@@ -260,6 +260,9 @@
     { "id": "view:features", "kind": "features" },
     { "id": "view:feature-chain", "kind": "feature-chain" },
     { "id": "view:stage", "kind": "stage" },
-    { "id": "view:evidence", "kind": "evidence" }
+    { "id": "view:flow", "kind": "flow" },
+    { "id": "view:types", "kind": "types" },
+    { "id": "view:evidence", "kind": "evidence" },
+    { "id": "view:runtime", "kind": "runtime" }
   ]
 }

@@ -57,7 +57,7 @@ export async function inspectProject({ projectDir, maxScan = 300 }) {
   const entryCandidates = files.filter((f) => /(^|\/)(index|main|cli|server|app|entrypoints?)[^/]*\.(ts|tsx|js|jsx|mjs)$/i.test(f)).slice(0, 40);
   const tsconfigs = files.filter((f) => /(^|\/)tsconfig[^/]*\.json$/.test(f));
   const sources = files.filter((f) => /\.(ts|tsx|js|jsx|mjs)$/.test(f)).slice(0, maxScan);
-  const annotations = { '@psil.stage': 0, '@psil.module': 0, '@psil.begin': 0 };
+  const annotations = { '@psil.stage': 0, '@psil.module': 0, '@psil.branch': 0, '@psil.begin': 0 };
   let scanned = 0;
   for (const f of sources) {
     const full = path.join(dir, f);

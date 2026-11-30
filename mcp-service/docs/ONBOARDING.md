@@ -194,3 +194,48 @@ export async function authorizePayment(order, payments) { ... }
 6. `integrity` hash 确认核对的是同一版本产物。
 
 结论只写 `declared-only / static-sliced`，没有 Trace 不写 `tested / runtime`。
+
+## 10. 深粒度：从 Stage 下钻到方法内部
+
+Stage 是业务步骤，不是方法清单。完成第一轮功能地图后，再按下面的规则补“实现细节层”：
+
+1. **只声明业务上可区分的分支。** 方法里可能有十几个 `if`，但只有会改变外部结果或后续步骤的条件值得写 `@psil.branch`：
+
+   ```ts
+   /**
+    * @psil.stage stage:demo/order/submit/authorize
+    * @psil.branch payment.declined -> outcome:demo/order/payment-declined
+    * @psil.branch payment.timedOut -> outcome:demo/order/payment-pending
+    */
+   ```
+
+   `condition` 尽量直接写代码表达式（与 AST 抽取的 `Decision.condition` 对齐）；`mapsTo` 写 Outcome / Stage / Contract。
+
+2. **不要为每个分支新建 Stage。** 当分支只是同一业务步骤的内部判定时，保留一个 Stage，用 `@psil.branch` 表达语义；当分支会走完一整套不同的业务步骤时，才拆成不同 Scenario / Stage。
+
+3. **类型用途写在声明处，不写进协议。** 编译器从 `interface / type / class / enum` 的 JSDoc 抽取 `doc`，并抽取字段、方法签名、`extends / implements`、使用点。给重要类型补一句中文说明即可：
+
+   ```ts
+   /** 配置文件中单个模组的声明项：use 指定内置模组或自定义定义。 */
+   export interface ModuleConfigEntry { ... }
+   ```
+
+4. **用 MCP 下钻核对：**
+
+   ```text
+   query_bundle { operation: "granularity" }
+   query_bundle { operation: "flow", args: { id: "<stage-id>" } }
+   query_bundle { operation: "symbol", args: { id: "<symbol-id>" } }
+   query_bundle { operation: "branches", args: { symbol: "<symbol-id>" } }
+   query_bundle { operation: "types", args: { q: "Module" } }
+   query_bundle { operation: "type", args: { id: "<type-id>" } }
+   ```
+
+   `flow` 返回方法内的 Decision 树（条件、then/else/case/loop/catch、调用、return/throw、类型）；`symbol` 返回某个符号的上下游调用、分支、类型和所属 Stage / Feature。
+
+5. **看三个信号：**
+   - `coverage.branchCoverage`：有静态分支的已绑定 Stage 占比。偏低说明 Stage 绑到了薄函数，或该项目确实没有业务分支。
+   - `coverage.typeLinkCoverage`：绑定的方法签名能解析到产物内类型声明的占比。偏低说明类型声明不在 `trackedGlobs` 内，或函数签名缺失类型。
+   - 单个 Stage 的 `implementation.decisionCount`：过高（例如 >20）通常意味着 Stage 粒度过粗，应考虑按业务结果拆 Scenario，或只对关键分支写 `@psil.branch`。
+
+6. **`BRANCH_DECLARED_ONLY` 不是错误。** 它表示声明了业务分支，但静态代码没有匹配到同名条件。先确认条件文本是否与源码一致；若分支由外部框架 / 动态调度决定，保留 warning 并在 `@psil.explain` 说明，不要伪造 “已验证”。

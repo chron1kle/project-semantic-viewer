@@ -59,16 +59,18 @@ MCP 客户端在工具列表中即可看到。`list_sessions` 用于确认哪些
 
 ## 4. query_bundle 的 operation
 
-`overview`（全景）、`features`、`feature`、`scenarios`、`scenario`、`stages`、`stage`、
+`overview`（全景）、`granularity`（深粒度覆盖率 / 热点 / 缺口）、`features`、`feature`、`scenarios`、`scenario`、`stages`、`stage`、
+`flow`（Stage 方法内分支/调用/出口）、`symbol`、`branches`、`types`、`type`、
 `outcomes`、`outcome`、`runtime_modules`、`runtime_module`、`trace_module`、
 `module_contract`、`contracts`、`contract`、`diagnostics`、`paths`、`evidence`、
 `slice`、`search`、`raw`、`sessions`。
 
 约定：
 
-- 需要具体对象时用 `args.id` 传完整 ID；
+- 需要具体对象时用 `args.id` 传完整 ID；`flow` 也可用 `args.stageId`，`symbol` / `branches` 用 `args.symbol`，`type` 用 `args.typeId`；
 - `diagnostics` 支持 `args.severity` 与 `args.limit`；
-- `search` 用 `args.q` 跨功能 / 场景 / 阶段 / 模块 / 契约搜索；
+- `search` 用 `args.q` 跨功能 / 场景 / 阶段 / 模块 / 契约 / 符号 / 类型 / 条件搜索；
+- `types` 支持 `args.q` 过滤；`type` 支持完整 ID 或类型名；
 - `raw` 用 `args.tool` 直接调用编译器原有查询工具；
 - `budget` 默认 20000 字符，上限 200000；超限返回 `truncated:true` 与预览，提示收窄查询。
 

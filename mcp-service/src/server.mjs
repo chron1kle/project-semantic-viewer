@@ -21,12 +21,12 @@ const tools = [
   },
   {
     name: 'get_guidance',
-    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / interfaces / diagnostics / artifact / schema / twin-schema / all。',
+    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / granularity / interfaces / diagnostics / artifact / schema / twin-schema / all。',
     inputSchema: {
       type: 'object',
       required: ['topic'],
       properties: {
-        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'interfaces', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
+        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'granularity', 'interfaces', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
       },
     },
     handler: async (a) => readDoc(a.topic),
@@ -132,6 +132,7 @@ const tools = [
             stage: { type: 'string' },
             stageId: { type: 'string' },
             symbol: { type: 'string' },
+            typeId: { type: 'string', description: 'operation=type 时的类型 ID 或名称' },
             tool: { type: 'string', description: 'operation=raw 时指定 compiler 查询工具名' },
             args: { type: 'object' },
           },

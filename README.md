@@ -18,10 +18,11 @@
 1. **功能优先**：图谱以 Feature / Scenario / Stage / Outcome 为根目录，调用图退到 `implementationGraph` 里，只在需要下钻时出现。
 2. **证据有纪律**：每条路径分五层对照——声明、注解、静态切片、测试、运行时。没有测试或 Trace 就如实标为缺口，不把静态推断冒充“已验证”。
 3. **运行时模块是一等公民**：回调、注册表、传输层、文件存储、后台任务等都能回答“谁调用、条件是什么、输入从哪来、输出去哪、与什么状态联动”。
-4. **目标项目只多一个文件**：协议、编译配置、编译结果都在 `project.bundle.json` 里，便于管理和迁移。
-5. **给 Agent 用的 MCP 服务**：可以让 Agent 直接分析项目、生成 Bundle、挂载查询这张图谱。
-6. **可交互的前端**：不是静态图片，而是能缩放、拖拽、点击下钻的画布，右侧面板展示链路、契约、证据与诊断。
-7. **三层解耦**：Bundle、接口骨架、源码彼此独立。骨架是唯一真相源，编译只读骨架；独立的 `testing/` 模块引导编写测试案例，案例放在目标项目 `psil-tests/` 并由接口 `testRef` 链接，`psil verify` 执行案例、`psil compile` 只消费报告。
+4. **可下钻到方法内部**：Stage 绑定到真实符号后，编译器抽取方法内的 `if / switch / try / loop / ternary` 条件、每个分支的调用与 `return / throw` 出口，以及对象类型的成员、用途和使用点。声明分支用 `@psil.branch` 与静态条件对齐。
+5. **目标项目只多一个文件**：协议、编译配置、编译结果都在 `project.bundle.json` 里，便于管理和迁移。
+6. **给 Agent 用的 MCP 服务**：可以让 Agent 直接分析项目、生成 Bundle、挂载查询这张图谱；深粒度查询提供 `flow / symbol / branches / types / type / granularity`。
+7. **可交互的前端**：不是静态图片，而是能缩放、拖拽、搜索、历史导航、双击下钻的画布，右侧面板展示链路、契约、条件分支、类型、证据与诊断。
+8. **三层解耦**：Bundle、接口骨架、源码彼此独立。骨架是唯一真相源，编译只读骨架；独立的 `testing/` 模块引导编写测试案例，案例放在目标项目 `psil-tests/` 并由接口 `testRef` 链接，`psil verify` 执行案例、`psil compile` 只消费报告。
 
 ## 五分钟看效果
 
@@ -45,11 +46,11 @@ npm run dev
 
 ## 界面怎么用
 
-- **左侧**：导入文件、搜索功能/场景/阶段/模块、切换五个视图、浏览功能目录与运行时模块清单。
+- **左侧**：导入文件、搜索功能/场景/阶段/条件/类型/模块、切换七个视图、浏览功能目录、类型模型与运行时模块清单。
 - **中间**：分层画布，滚轮缩放、拖拽平移，点击节点继续下钻。
 - **右侧**：Inspector。点功能看全貌，点场景看 Stage 链与五层路径，点阶段看绑定与证据，点运行时模块看触发条件、输入来源、格式契约、输出消费者和状态联动。
 
-五个视图分别是：`features`（功能全景）、`feature-chain`（功能链）、`stage`（阶段详情）、`evidence`（实现证据）、`runtime`（运行时模块）。
+七个视图分别是：`features`（功能全景）、`feature-chain`（功能链）、`stage`（阶段详情）、`flow`（实现流：方法内条件与分支）、`types`（类型模型：成员与使用点）、`evidence`（实现证据）、`runtime`（运行时模块）。
 
 ## 给自己的项目生成一份图谱
 
@@ -58,20 +59,22 @@ npm run dev
 1. 调用 `sync_project_bundle` 传入项目目录，它会先分析结构；
 2. 项目尚未适配时，工具会返回 `needs-adaptation` 和引导文档，指导梳理对外功能、设计 Feature/Scenario/Stage/Outcome、给真实函数补 `@psil.stage` / `@psil.module` 注释；
 3. 完善后再次调用 `compile_bundle`，编译结果写回同一个 Bundle；
-4. 调用 `mount_bundle` 挂载文件，用 `query_bundle` 查询，不用了必须显式 `unmount_bundle`。
+4. 调用 `mount_bundle` 挂载文件，用 `query_bundle` 查询；`granularity` 看深粒度覆盖率与热点，`flow` / `symbol` / `branches` / `types` / `type` 下钻方法分支与对象类型；
+5. 不用了必须显式 `unmount_bundle`。
 
 也可以手动做：按 `protocol/` 下的规范编辑 Bundle 的 `protocol` 字段，在源码里加注释，然后在 `compiler/` 目录运行 `npm run compile` 编译示例，或用 CLI 编译自己的 Bundle。
 
-编译器自带的示例项目在 `compiler/example/`，运行 `npm test` 可以看到完整的 73 项验收。
+编译器自带的示例项目在 `compiler/example/`，运行 `npm test` 可以看到完整的 102 项验收；MCP 服务运行 `npm run test:mcp` 有 48 项验收。
 
 ## 它是怎么实现的
 
-整条链路分四层：
+整条链路分五层：
 
-1. **声明层**：`protocol/` 定义 JSON Schema 与规范。Feature 描述对外能力，Scenario 描述触发与路径，Stage 描述业务步骤，Outcome 描述外部结果，Contract / Resource / Effect 描述边界。源码注释用 `@psil.stage` 和 `@psil.module` 把声明绑到真实符号。
-2. **证据层**：`compiler/` 用 TypeScript 7 的 AST API 抽取符号、调用、引用与 facts。每个绑定都带 `guarantee`，如 `symbol-resolved`、`name-resolved`、`static-call-present`，不静默升级。
-3. **编译层**：入口发现 → Stage 绑定 → 从入口切片 → 语义折叠 → 出口解析 → 五层路径对照 → 诊断 → 分层哈希。几百个实现节点折叠成几十个 Stage，图谱因此可读。
-4. **消费层**：前端把 Twin 投影成视图；MCP 服务把同一份 Twin 暴露成可查询的工具。两者都不修改产物。
+1. **声明层**：`protocol/` 定义 JSON Schema 与规范。Feature 描述对外能力，Scenario 描述触发与路径，Stage 描述业务步骤，Outcome 描述外部结果，Contract / Resource / Effect 描述边界。源码注释用 `@psil.stage`、`@psil.branch` 和 `@psil.module` 把声明绑到真实符号与业务分支。
+2. **证据层**：`compiler/` 用 TypeScript 7 的 AST API 抽取符号、调用、引用、方法内 Decision、对象类型与 facts。每个绑定都带 `guarantee`，如 `symbol-resolved`、`name-resolved`、`static-call-present`、`static-observed`，不静默升级。
+3. **细节层**：Stage 的实现摘要链接到 `implementationGraph.decisions`（条件 / 分支 / 调用 / return / throw）与 `types`（成员 / 文档 / 使用点）；`@psil.branch` 声明与静态条件对齐，未匹配时产生 `BRANCH_DECLARED_ONLY`。
+4. **编译层**：入口发现 → Stage 绑定 → 从入口切片 → 语义折叠 → 出口解析 → 五层路径对照 → 诊断 → 分层哈希。几百个实现节点折叠成几十个 Stage，图谱因此可读。
+5. **消费层**：前端把 Twin 投影成七个视图；MCP 服务把同一份 Twin 暴露成可查询的工具，包括方法流与类型下钻。两者都不修改产物。
 
 产物是可移植的 JSON：协议、编译配置、功能模型、实现图、证据、路径和诊断都在里面，换机器也能直接用。
 

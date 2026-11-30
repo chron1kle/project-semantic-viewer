@@ -5,14 +5,14 @@
     "projectId": "project:commerce-v05",
     "sourceRevision": "feature-map-0.5.0",
     "compilerVersion": "0.5.0",
-    "generatedAt": "2026-11-29T13:34:34.272Z",
+    "generatedAt": "2026-11-30T14:39:10.033Z",
     "protocol": "project.psil.json",
     "tsconfig": "tsconfig.psil.json",
     "runtime": {
-      "node": "v25.8.1",
+      "node": "v23.9.0",
       "platform": "win32",
       "arch": "x64",
-      "hostname": "LAPTOP-SAUNDERS"
+      "hostname": "DESKTOP-N5HOAE9"
     },
     "provider": "ts-ast@7.0.2",
     "extractor": "typescript@7.0.2"
@@ -497,6 +497,11 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [
+          {
+            "condition": "!order.lines?.length"
+          }
+        ],
         "explain": "验证购物车非空并计算最终金额。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -524,6 +529,11 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [
+            {
+              "condition": "!order.lines?.length"
+            }
+          ],
           "explain": "验证购物车非空并计算最终金额。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -563,6 +573,60 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [
+        {
+          "condition": "!order.lines?.length"
+        }
+      ],
+      "branchAlignment": [
+        {
+          "condition": "!order.lines?.length",
+          "observed": true,
+          "decisionIds": [
+            "decision:ts:src/order.ts#validateCart#L10C44S0"
+          ],
+          "guarantee": "static-observed"
+        }
+      ],
+      "implementation": {
+        "symbol": "ts:src/order.ts#validateCart",
+        "symbolName": "validateCart",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 10,
+        "endLine": 10,
+        "signature": "validateCart(order: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "order",
+            "line": 10,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [
+          "decision:ts:src/order.ts#validateCart#L10C44S0"
+        ],
+        "decisionCount": 1,
+        "branchCount": 1,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "static-observed"
       }
     },
     "stage:ordering/submit-order/reserve-inventory": {
@@ -587,7 +651,7 @@
         "scenario": "scenario:ordering/submit-order/success",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 11,
+        "line": 12,
         "symbol": "ts:src/order.ts#reserveInventory",
         "symbolName": "reserveInventory",
         "status": "resolved",
@@ -604,6 +668,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "通过库存端口预留本次订单所需库存。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -614,7 +679,7 @@
           "scenario": "scenario:ordering/submit-order/success",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 11,
+          "line": 12,
           "symbol": "ts:src/order.ts#reserveInventory",
           "symbolName": "reserveInventory",
           "status": "resolved",
@@ -631,6 +696,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "通过库存端口预留本次订单所需库存。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -646,10 +712,10 @@
           "implementationUnit": "ts:src/order.ts#reserveInventory",
           "location": {
             "file": "src/order.ts",
-            "line": 11
+            "line": 12
           },
           "factIds": [
-            "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:2"
+            "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:3"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -672,6 +738,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#reserveInventory",
+        "symbolName": "reserveInventory",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 20,
+        "endLine": 20,
+        "signature": "reserveInventory(order: any, inventory: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "inventory",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "inventory.reserve(order.lines)",
+            "line": 20,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:ordering/submit-order/authorize-payment": {
@@ -708,7 +819,7 @@
         "scenario": "scenario:ordering/submit-order/success",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 21,
+        "line": 22,
         "symbol": "ts:src/order.ts#authorizePayment",
         "symbolName": "authorizePayment",
         "status": "resolved",
@@ -736,6 +847,7 @@
             "mapsTo": "outcome:ordering/payment-pending"
           }
         ],
+        "branches": [],
         "explain": "使用订单 ID 作为幂等键，不在本阶段捕获资金。",
         "evidenceIds": [
           "outcome:ordering/payment-declined",
@@ -749,7 +861,7 @@
           "scenario": "scenario:ordering/submit-order/success",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 21,
+          "line": 22,
           "symbol": "ts:src/order.ts#authorizePayment",
           "symbolName": "authorizePayment",
           "status": "resolved",
@@ -777,6 +889,7 @@
               "mapsTo": "outcome:ordering/payment-pending"
             }
           ],
+          "branches": [],
           "explain": "使用订单 ID 作为幂等键，不在本阶段捕获资金。",
           "evidenceIds": [
             "outcome:ordering/payment-declined",
@@ -795,10 +908,10 @@
           "implementationUnit": "ts:src/order.ts#authorizePayment",
           "location": {
             "file": "src/order.ts",
-            "line": 21
+            "line": 22
           },
           "factIds": [
-            "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:4"
+            "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:5"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -821,6 +934,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#authorizePayment",
+        "symbolName": "authorizePayment",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 33,
+        "endLine": 33,
+        "signature": "authorizePayment(order: any, payments: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "payments",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "payments.authorize(order.id, order.total)",
+            "line": 33,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:ordering/submit-order/confirm-order": {
@@ -853,7 +1011,7 @@
         "scenario": "scenario:ordering/submit-order/success",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 34,
+        "line": 35,
         "symbol": "ts:src/order.ts#confirmOrder",
         "symbolName": "confirmOrder",
         "status": "resolved",
@@ -872,6 +1030,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "将订单状态从 DRAFT 转换为 CONFIRMED，并写入持久化存储。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -882,7 +1041,7 @@
           "scenario": "scenario:ordering/submit-order/success",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 34,
+          "line": 35,
           "symbol": "ts:src/order.ts#confirmOrder",
           "symbolName": "confirmOrder",
           "status": "resolved",
@@ -901,6 +1060,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "将订单状态从 DRAFT 转换为 CONFIRMED，并写入持久化存储。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -916,11 +1076,11 @@
           "implementationUnit": "ts:src/order.ts#confirmOrder",
           "location": {
             "file": "src/order.ts",
-            "line": 34
+            "line": 35
           },
           "factIds": [
-            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:6",
-            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7"
+            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
+            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:8"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -943,6 +1103,44 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#confirmOrder",
+        "symbolName": "confirmOrder",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 44,
+        "endLine": 44,
+        "signature": "confirmOrder(order: any, repo: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "repo",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 2,
+        "guarantee": "declared-only"
       }
     },
     "stage:ordering/submit-order/return-accepted": {
@@ -967,7 +1165,7 @@
         "scenario": "scenario:ordering/submit-order/success",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 45,
+        "line": 46,
         "symbol": "ts:src/order.ts#returnAccepted",
         "symbolName": "returnAccepted",
         "status": "resolved",
@@ -984,6 +1182,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "返回 HTTP 202 和订单 ID。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -994,7 +1193,7 @@
           "scenario": "scenario:ordering/submit-order/success",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 45,
+          "line": 46,
           "symbol": "ts:src/order.ts#returnAccepted",
           "symbolName": "returnAccepted",
           "status": "resolved",
@@ -1011,6 +1210,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "返回 HTTP 202 和订单 ID。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1026,7 +1226,7 @@
           "implementationUnit": "ts:src/order.ts#returnAccepted",
           "location": {
             "file": "src/order.ts",
-            "line": 45
+            "line": 46
           },
           "factIds": [],
           "guarantee": "symbol-resolved",
@@ -1050,6 +1250,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#returnAccepted",
+        "symbolName": "returnAccepted",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 54,
+        "endLine": 54,
+        "signature": "returnAccepted(order: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { orderId: order.id } }",
+            "line": 54,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "declared-only"
       }
     },
     "stage:ordering/payment-declined/map-error": {
@@ -1069,7 +1308,7 @@
         "scenario": "scenario:ordering/submit-order/payment-declined",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 55,
+        "line": 56,
         "symbol": "ts:src/order.ts#mapPaymentDeclined",
         "symbolName": "mapPaymentDeclined",
         "status": "resolved",
@@ -1086,6 +1325,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "将支付拒绝映射为外部可区分的 422 错误。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1096,7 +1336,7 @@
           "scenario": "scenario:ordering/submit-order/payment-declined",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 55,
+          "line": 56,
           "symbol": "ts:src/order.ts#mapPaymentDeclined",
           "symbolName": "mapPaymentDeclined",
           "status": "resolved",
@@ -1113,6 +1353,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "将支付拒绝映射为外部可区分的 422 错误。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1128,7 +1369,7 @@
           "implementationUnit": "ts:src/order.ts#mapPaymentDeclined",
           "location": {
             "file": "src/order.ts",
-            "line": 55
+            "line": 56
           },
           "factIds": [],
           "guarantee": "symbol-resolved",
@@ -1152,6 +1393,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#mapPaymentDeclined",
+        "symbolName": "mapPaymentDeclined",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 64,
+        "endLine": 64,
+        "signature": "mapPaymentDeclined(error: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "error",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 422, errorCode: 'PAYMENT_DECLINED', reason: error?.code }",
+            "line": 64,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "declared-only"
       }
     },
     "stage:ordering/payment-timeout/record-pending": {
@@ -1175,7 +1455,7 @@
         "scenario": "scenario:ordering/submit-order/payment-timeout",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 65,
+        "line": 66,
         "symbol": "ts:src/order.ts#recordPending",
         "symbolName": "recordPending",
         "status": "resolved",
@@ -1194,6 +1474,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "将支付重试任务写入 Outbox。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1204,7 +1485,7 @@
           "scenario": "scenario:ordering/submit-order/payment-timeout",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 65,
+          "line": 66,
           "symbol": "ts:src/order.ts#recordPending",
           "symbolName": "recordPending",
           "status": "resolved",
@@ -1223,6 +1504,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "将支付重试任务写入 Outbox。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1238,10 +1520,10 @@
           "implementationUnit": "ts:src/order.ts#recordPending",
           "location": {
             "file": "src/order.ts",
-            "line": 65
+            "line": 66
           },
           "factIds": [
-            "fact:ts:src/order.ts#recordPending:calls:src/order.ts:11"
+            "fact:ts:src/order.ts#recordPending:calls:src/order.ts:12"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -1264,6 +1546,44 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#recordPending",
+        "symbolName": "recordPending",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 75,
+        "endLine": 75,
+        "signature": "recordPending(order: any, outbox: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "outbox",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:ordering/payment-timeout/return-deferred": {
@@ -1285,7 +1605,7 @@
         "scenario": "scenario:ordering/submit-order/payment-timeout",
         "feature": "feature:ordering/submit-order",
         "file": "src/order.ts",
-        "line": 76,
+        "line": 77,
         "symbol": "ts:src/order.ts#returnDeferred",
         "symbolName": "returnDeferred",
         "status": "resolved",
@@ -1302,6 +1622,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "返回 202，表示请求已接受但结果延迟。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1312,7 +1633,7 @@
           "scenario": "scenario:ordering/submit-order/payment-timeout",
           "feature": "feature:ordering/submit-order",
           "file": "src/order.ts",
-          "line": 76,
+          "line": 77,
           "symbol": "ts:src/order.ts#returnDeferred",
           "symbolName": "returnDeferred",
           "status": "resolved",
@@ -1329,6 +1650,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "返回 202，表示请求已接受但结果延迟。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1344,7 +1666,7 @@
           "implementationUnit": "ts:src/order.ts#returnDeferred",
           "location": {
             "file": "src/order.ts",
-            "line": 76
+            "line": 77
           },
           "factIds": [],
           "guarantee": "symbol-resolved",
@@ -1368,6 +1690,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/order.ts#returnDeferred",
+        "symbolName": "returnDeferred",
+        "kind": "function",
+        "file": "src/order.ts",
+        "line": 85,
+        "endLine": 85,
+        "signature": "returnDeferred(order: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { orderId: order.id, status: 'PAYMENT_PENDING' } }",
+            "line": 85,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/normalize-email": {
@@ -1408,6 +1769,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "标准化邮箱，避免大小写与空格造成的重复查询。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1435,6 +1797,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "标准化邮箱，避免大小写与空格造成的重复查询。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1478,6 +1841,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#normalizeEmail",
+        "symbolName": "normalizeEmail",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 9,
+        "endLine": 9,
+        "signature": "normalizeEmail(request: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "request",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "String(request.email || '').trim().toLowerCase()",
+            "line": 9,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 3,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/find-account": {
@@ -1519,6 +1921,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "按标准化邮箱查找账号。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1546,6 +1949,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "按标准化邮箱查找账号。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1587,6 +1991,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#findAccount",
+        "symbolName": "findAccount",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 19,
+        "endLine": 19,
+        "signature": "findAccount(email: string, accounts: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "accounts",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "accounts.findByEmail(email)",
+            "line": 19,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/issue-and-persist-token": {
@@ -1628,6 +2077,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "生成一次性令牌并保存 Hash 与有效期。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1655,6 +2105,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "生成一次性令牌并保存 Hash 与有效期。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1697,6 +2148,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#issueAndPersistToken",
+        "symbolName": "issueAndPersistToken",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 29,
+        "endLine": 29,
+        "signature": "issueAndPersistToken(account: any, tokens: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "account",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "tokens",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "token",
+            "line": 29,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 2,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/send-reset-mail": {
@@ -1738,6 +2234,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "通过邮件端口发送重置链接。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1765,6 +2262,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "通过邮件端口发送重置链接。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1806,6 +2304,57 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#sendResetMail",
+        "symbolName": "sendResetMail",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 39,
+        "endLine": 39,
+        "signature": "sendResetMail(account: any, token: string, mailer: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "account",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "token",
+            "type": "string",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "mailer",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "mailer.send(account.email, token)",
+            "line": 39,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/return-202": {
@@ -1847,6 +2396,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "无论账号是否存在都返回相同响应，避免账号枚举。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1874,6 +2424,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "无论账号是否存在都返回相同响应，避免账号枚举。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -1913,6 +2464,38 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#returnResetAccepted",
+        "symbolName": "returnResetAccepted",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 49,
+        "endLine": 49,
+        "signature": null,
+        "doc": null,
+        "params": [],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { status: 'ACCEPTED' } }",
+            "line": 49,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/normalize-email-unknown": {
@@ -1946,6 +2529,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "未知账号场景的标准化步骤。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -1971,6 +2555,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "未知账号场景的标准化步骤。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2014,6 +2599,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#normalizeEmailUnknown",
+        "symbolName": "normalizeEmailUnknown",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 58,
+        "endLine": 58,
+        "signature": "normalizeEmailUnknown(request: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "request",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "String(request.email || '').trim().toLowerCase()",
+            "line": 58,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 3,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/find-account-unknown": {
@@ -2053,6 +2677,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "查询不到账号时进入不枚举分支。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2080,6 +2705,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "查询不到账号时进入不枚举分支。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2121,6 +2747,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#findAccountUnknown",
+        "symbolName": "findAccountUnknown",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 68,
+        "endLine": 68,
+        "signature": "findAccountUnknown(email: string, accounts: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "accounts",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "accounts.findByEmail(email) || null",
+            "line": 68,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:identity/reset-password/return-202-no-enumeration": {
@@ -2160,6 +2831,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "返回与账号存在时完全相同的响应。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2187,6 +2859,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "返回与账号存在时完全相同的响应。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2226,6 +2899,38 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/password.ts#returnResetIgnored",
+        "symbolName": "returnResetIgnored",
+        "kind": "function",
+        "file": "src/password.ts",
+        "line": 78,
+        "endLine": 78,
+        "signature": null,
+        "doc": null,
+        "params": [],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { status: 'ACCEPTED' } }",
+            "line": 78,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "declared-only"
       }
     },
     "stage:billing/import-statement/parse-file": {
@@ -2264,6 +2969,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "从文件存储读取账单文件并解析为行记录。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2291,6 +2997,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "从文件存储读取账单文件并解析为行记录。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2332,6 +3039,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/billing.ts#parseStatement",
+        "symbolName": "parseStatement",
+        "kind": "function",
+        "file": "src/billing.ts",
+        "line": 9,
+        "endLine": 9,
+        "signature": "parseStatement(command: any, blob: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "command",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "blob",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "blob.read(command.file)",
+            "line": 9,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:billing/import-statement/validate-rows": {
@@ -2366,6 +3118,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "校验金额、日期与租户归属。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2391,6 +3144,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "校验金额、日期与租户归属。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2432,6 +3186,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/billing.ts#validateRows",
+        "symbolName": "validateRows",
+        "kind": "function",
+        "file": "src/billing.ts",
+        "line": 18,
+        "endLine": 18,
+        "signature": "validateRows(rows: any[])",
+        "doc": null,
+        "params": [
+          {
+            "name": "rows",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "rows.filter((r) => r.amount > 0 && r.date)",
+            "line": 18,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:billing/import-statement/import-rows": {
@@ -2476,6 +3269,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "批量写入账单行并生成导入报告。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2505,6 +3299,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "批量写入账单行并生成导入报告。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2546,6 +3341,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/billing.ts#importRows",
+        "symbolName": "importRows",
+        "kind": "function",
+        "file": "src/billing.ts",
+        "line": 29,
+        "endLine": 29,
+        "signature": "importRows(rows: any[], repo: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "rows",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "repo",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "repo.insertMany(rows)",
+            "line": 29,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:billing/import-statement/parse-file-invalid": {
@@ -2584,6 +3424,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "非法导入场景的解析步骤。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2611,6 +3452,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "非法导入场景的解析步骤。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2652,6 +3494,51 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/billing.ts#parseStatementInvalid",
+        "symbolName": "parseStatementInvalid",
+        "kind": "function",
+        "file": "src/billing.ts",
+        "line": 49,
+        "endLine": 49,
+        "signature": "parseStatementInvalid(command: any, blob: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "command",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "blob",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "blob.read(command.file)",
+            "line": 49,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:billing/import-statement/validate-rows-invalid": {
@@ -2697,6 +3584,7 @@
             "mapsTo": "outcome:billing/import-rejected"
           }
         ],
+        "branches": [],
         "explain": "校验失败并生成错误行列表。",
         "evidenceIds": [
           "outcome:billing/import-rejected"
@@ -2729,6 +3617,7 @@
               "mapsTo": "outcome:billing/import-rejected"
             }
           ],
+          "branches": [],
           "explain": "校验失败并生成错误行列表。",
           "evidenceIds": [
             "outcome:billing/import-rejected"
@@ -2772,6 +3661,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/billing.ts#validateRowsInvalid",
+        "symbolName": "validateRowsInvalid",
+        "kind": "function",
+        "file": "src/billing.ts",
+        "line": 59,
+        "endLine": 59,
+        "signature": "validateRowsInvalid(rows: any[])",
+        "doc": null,
+        "params": [
+          {
+            "name": "rows",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "rows.filter((r) => !(r.amount > 0))",
+            "line": 59,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 1,
+        "guarantee": "declared-only"
       }
     },
     "stage:billing/import-statement/reject-import": {
@@ -2811,6 +3739,7 @@
         "preconditions": [],
         "postconditions": [],
         "failures": [],
+        "branches": [],
         "explain": "发现非法行时拒绝整个导入并返回错误报告。",
         "evidenceIds": [],
         "source": "stage-annotation"
@@ -2838,6 +3767,7 @@
           "preconditions": [],
           "postconditions": [],
           "failures": [],
+          "branches": [],
           "explain": "发现非法行时拒绝整个导入并返回错误报告。",
           "evidenceIds": [],
           "source": "stage-annotation"
@@ -2877,6 +3807,45 @@
         "source": "explicit-stage-annotation",
         "confidence": "high",
         "sliceHit": true
+      },
+      "preconditions": [],
+      "postconditions": [],
+      "branches": [],
+      "branchAlignment": [],
+      "implementation": {
+        "symbol": "ts:src/billing.ts#rejectImport",
+        "symbolName": "rejectImport",
+        "kind": "function",
+        "file": "src/billing.ts",
+        "line": 39,
+        "endLine": 39,
+        "signature": "rejectImport(errors: any[])",
+        "doc": null,
+        "params": [
+          {
+            "name": "errors",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 422, rejected: errors.length }",
+            "line": 39,
+            "errorType": null
+          }
+        ],
+        "decisionIds": [],
+        "decisionCount": 0,
+        "branchCount": 0,
+        "typeRefs": [],
+        "typeCount": 0,
+        "callCount": 0,
+        "guarantee": "declared-only"
       }
     }
   },
@@ -2938,10 +3907,10 @@
           "implementationUnit": "ts:src/order.ts#reserveInventory",
           "location": {
             "file": "src/order.ts",
-            "line": 11
+            "line": 12
           },
           "factIds": [
-            "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:2"
+            "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:3"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -2956,10 +3925,10 @@
           "implementationUnit": "ts:src/order.ts#authorizePayment",
           "location": {
             "file": "src/order.ts",
-            "line": 21
+            "line": 22
           },
           "factIds": [
-            "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:4"
+            "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:5"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -2974,11 +3943,11 @@
           "implementationUnit": "ts:src/order.ts#confirmOrder",
           "location": {
             "file": "src/order.ts",
-            "line": 34
+            "line": 35
           },
           "factIds": [
-            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:6",
-            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7"
+            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
+            "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:8"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -2993,7 +3962,7 @@
           "implementationUnit": "ts:src/order.ts#returnAccepted",
           "location": {
             "file": "src/order.ts",
-            "line": 45
+            "line": 46
           },
           "factIds": [],
           "guarantee": "symbol-resolved",
@@ -3139,7 +4108,7 @@
           "implementationUnit": "ts:src/order.ts#mapPaymentDeclined",
           "location": {
             "file": "src/order.ts",
-            "line": 55
+            "line": 56
           },
           "factIds": [],
           "guarantee": "symbol-resolved",
@@ -3201,10 +4170,10 @@
           "implementationUnit": "ts:src/order.ts#recordPending",
           "location": {
             "file": "src/order.ts",
-            "line": 65
+            "line": 66
           },
           "factIds": [
-            "fact:ts:src/order.ts#recordPending:calls:src/order.ts:11"
+            "fact:ts:src/order.ts#recordPending:calls:src/order.ts:12"
           ],
           "guarantee": "symbol-resolved",
           "certainty": "observed",
@@ -3219,7 +4188,7 @@
           "implementationUnit": "ts:src/order.ts#returnDeferred",
           "location": {
             "file": "src/order.ts",
-            "line": 76
+            "line": 77
           },
           "factIds": [],
           "guarantee": "symbol-resolved",
@@ -5154,6 +6123,8 @@
     "scenarioCoverage": 1,
     "stageBindingCoverage": 1,
     "outcomeEvidenceCoverage": 0.4286,
+    "branchCoverage": 0.0455,
+    "typeLinkCoverage": 0,
     "semanticCompressionRate": 1.14,
     "implementationNodes": 25,
     "stageCount": 22,
@@ -5162,24 +6133,26 @@
       "scenarios": 7,
       "stages": 22,
       "outcomes": 7,
+      "decisions": 5,
+      "types": 0,
       "trackedFiles": 4,
       "symbols": 27,
       "calls": 43,
-      "facts": 73,
+      "facts": 78,
       "resolvedCalls": 22
     }
   },
   "integrity": {
-    "protocolHash": "37e3a09ff1cca5cd173b74b42b30b2c4310640426c8f9f31d7f2e58126c21806",
+    "protocolHash": "fd19993d5cf7fd3fca1e097284293e2ad743744e64ad59b4bfe5689551859b8e",
     "featureModelHash": "0a7dab1f8b8791010458bfd38b71746d8899d72aa9495e66e3ca49a0a5f1d5ef",
-    "hierarchyRootHash": "e6df82bf756a7c56dde0354e1a1d53130cdfd8aa439a57e8dd66138a284649c2",
+    "hierarchyRootHash": "65b7c4c9c271645bd16d6e9d51ca48ca59180cc94d9dec1c76d5feddff8bb289",
     "semanticHashes": {
       "src/billing.ts": "b25765b741d7362afa1cc6b599873dfaa1092a0994aaab51da4a570d21050910",
-      "src/http.ts": "f8e273a629365a6d01b60accdf708fec9d01b4c6bc2657c4721e81de13e1580e",
-      "src/order.ts": "5ee0775cec34e90bce5f243752de12301bcda940a6ac4ff212de8ae7d928c8b2",
+      "src/http.ts": "6c52dc1204ab3eb71d303542167dff80cc310c035e27e60095c62f16027799d1",
+      "src/order.ts": "aabda381845be04bd392b1b58107140627e8fe632c2d6cff9d87d5238d385688",
       "src/password.ts": "a89d07e8d57e4792e22f6bd9346e4d7b3664c97847ebf2f81dbf274f08826978"
     },
-    "artifactHash": "0f5c76c569a32b26122b855843503e0f91d494597ea1ff1e59c66bec6f3c0bc1"
+    "artifactHash": "66632f5d686b3d3a428df4645c43fb8a65290a4cdc10813b21d77137cd2ea1a9"
   },
   "implementationGraph": {
     "symbols": [
@@ -5192,8 +6165,39 @@
         "endLine": 9,
         "exported": true,
         "signatureHash": "e230c5fc",
-        "jsDocStart": 1,
-        "jsDocEnd": 8
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "parseStatement(command: any, blob: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "command",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "blob",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "blob.read(command.file)",
+            "line": 9,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/billing.ts#validateRows",
@@ -5204,8 +6208,33 @@
         "endLine": 18,
         "exported": true,
         "signatureHash": "0543cd45",
-        "jsDocStart": 11,
-        "jsDocEnd": 17
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "validateRows(rows: any[])",
+        "doc": null,
+        "params": [
+          {
+            "name": "rows",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "rows.filter((r) => r.amount > 0 && r.date)",
+            "line": 18,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/billing.ts#L18",
@@ -5217,7 +6246,24 @@
         "exported": false,
         "signatureHash": "694d6e11",
         "jsDocStart": null,
-        "jsDocEnd": null
+        "jsDocEnd": null,
+        "signature": "<arrow@18>(r)",
+        "doc": null,
+        "params": [
+          {
+            "name": "r",
+            "type": null,
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": []
       },
       {
         "id": "ts:src/billing.ts#importRows",
@@ -5228,8 +6274,39 @@
         "endLine": 29,
         "exported": true,
         "signatureHash": "eb971192",
-        "jsDocStart": 20,
-        "jsDocEnd": 28
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "importRows(rows: any[], repo: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "rows",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "repo",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "repo.insertMany(rows)",
+            "line": 29,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/billing.ts#rejectImport",
@@ -5240,8 +6317,33 @@
         "endLine": 39,
         "exported": true,
         "signatureHash": "235bc54b",
-        "jsDocStart": 31,
-        "jsDocEnd": 38
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "rejectImport(errors: any[])",
+        "doc": null,
+        "params": [
+          {
+            "name": "errors",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 422, rejected: errors.length }",
+            "line": 39,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/billing.ts#parseStatementInvalid",
@@ -5252,8 +6354,39 @@
         "endLine": 49,
         "exported": true,
         "signatureHash": "f287730b",
-        "jsDocStart": 41,
-        "jsDocEnd": 48
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "parseStatementInvalid(command: any, blob: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "command",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "blob",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "blob.read(command.file)",
+            "line": 49,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/billing.ts#validateRowsInvalid",
@@ -5264,8 +6397,33 @@
         "endLine": 59,
         "exported": true,
         "signatureHash": "53f91930",
-        "jsDocStart": 51,
-        "jsDocEnd": 58
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "validateRowsInvalid(rows: any[])",
+        "doc": null,
+        "params": [
+          {
+            "name": "rows",
+            "type": "any[]",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "rows.filter((r) => !(r.amount > 0))",
+            "line": 59,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/billing.ts#L59",
@@ -5277,103 +6435,328 @@
         "exported": false,
         "signatureHash": "d16f8163",
         "jsDocStart": null,
-        "jsDocEnd": null
+        "jsDocEnd": null,
+        "signature": "<arrow@59>(r)",
+        "doc": null,
+        "params": [
+          {
+            "name": "r",
+            "type": null,
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": []
       },
       {
         "id": "ts:src/order.ts#validateCart",
         "name": "validateCart",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 9,
-        "endLine": 9,
+        "line": 10,
+        "endLine": 10,
         "exported": true,
         "signatureHash": "5c4018a5",
-        "jsDocStart": 1,
-        "jsDocEnd": 8
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "validateCart(order: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "order",
+            "line": 10,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/order.ts#reserveInventory",
         "name": "reserveInventory",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 19,
-        "endLine": 19,
+        "line": 20,
+        "endLine": 20,
         "exported": true,
         "signatureHash": "5acbeb55",
-        "jsDocStart": 11,
-        "jsDocEnd": 18
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "reserveInventory(order: any, inventory: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "inventory",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "inventory.reserve(order.lines)",
+            "line": 20,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/order.ts#authorizePayment",
         "name": "authorizePayment",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 32,
-        "endLine": 32,
+        "line": 33,
+        "endLine": 33,
         "exported": true,
         "signatureHash": "24efea4f",
-        "jsDocStart": 21,
-        "jsDocEnd": 31
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "authorizePayment(order: any, payments: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "payments",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "payments.authorize(order.id, order.total)",
+            "line": 33,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/order.ts#confirmOrder",
         "name": "confirmOrder",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 43,
-        "endLine": 43,
+        "line": 44,
+        "endLine": 44,
         "exported": true,
         "signatureHash": "97ac3bb1",
-        "jsDocStart": 34,
-        "jsDocEnd": 42
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "confirmOrder(order: any, repo: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "repo",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": []
       },
       {
         "id": "ts:src/order.ts#returnAccepted",
         "name": "returnAccepted",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 53,
-        "endLine": 53,
+        "line": 54,
+        "endLine": 54,
         "exported": true,
         "signatureHash": "bee35ea2",
-        "jsDocStart": 45,
-        "jsDocEnd": 52
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "returnAccepted(order: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { orderId: order.id } }",
+            "line": 54,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/order.ts#mapPaymentDeclined",
         "name": "mapPaymentDeclined",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 63,
-        "endLine": 63,
+        "line": 64,
+        "endLine": 64,
         "exported": true,
         "signatureHash": "96210327",
-        "jsDocStart": 55,
-        "jsDocEnd": 62
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "mapPaymentDeclined(error: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "error",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 422, errorCode: 'PAYMENT_DECLINED', reason: error?.code }",
+            "line": 64,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/order.ts#recordPending",
         "name": "recordPending",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 74,
-        "endLine": 74,
+        "line": 75,
+        "endLine": 75,
         "exported": true,
         "signatureHash": "e9934d36",
-        "jsDocStart": 65,
-        "jsDocEnd": 73
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "recordPending(order: any, outbox: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "outbox",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": []
       },
       {
         "id": "ts:src/order.ts#returnDeferred",
         "name": "returnDeferred",
         "kind": "function",
         "file": "src/order.ts",
-        "line": 84,
-        "endLine": 84,
+        "line": 85,
+        "endLine": 85,
         "exported": true,
         "signatureHash": "e52a1ef6",
-        "jsDocStart": 76,
-        "jsDocEnd": 83
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "returnDeferred(order: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "order",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { orderId: order.id, status: 'PAYMENT_PENDING' } }",
+            "line": 85,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#normalizeEmail",
@@ -5384,8 +6767,33 @@
         "endLine": 9,
         "exported": true,
         "signatureHash": "1150ad56",
-        "jsDocStart": 1,
-        "jsDocEnd": 8
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "normalizeEmail(request: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "request",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "String(request.email || '').trim().toLowerCase()",
+            "line": 9,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#findAccount",
@@ -5396,8 +6804,39 @@
         "endLine": 19,
         "exported": true,
         "signatureHash": "207d2b1b",
-        "jsDocStart": 11,
-        "jsDocEnd": 18
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "findAccount(email: string, accounts: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "accounts",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "accounts.findByEmail(email)",
+            "line": 19,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#issueAndPersistToken",
@@ -5408,8 +6847,39 @@
         "endLine": 29,
         "exported": true,
         "signatureHash": "31f18b5a",
-        "jsDocStart": 21,
-        "jsDocEnd": 28
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "issueAndPersistToken(account: any, tokens: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "account",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "tokens",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "token",
+            "line": 29,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#sendResetMail",
@@ -5420,8 +6890,45 @@
         "endLine": 39,
         "exported": true,
         "signatureHash": "ee9aa7e3",
-        "jsDocStart": 31,
-        "jsDocEnd": 38
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "sendResetMail(account: any, token: string, mailer: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "account",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "token",
+            "type": "string",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "mailer",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "mailer.send(account.email, token)",
+            "line": 39,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#returnResetAccepted",
@@ -5432,8 +6939,26 @@
         "endLine": 49,
         "exported": true,
         "signatureHash": "335b889c",
-        "jsDocStart": 41,
-        "jsDocEnd": 48
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": null,
+        "doc": null,
+        "params": [],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { status: 'ACCEPTED' } }",
+            "line": 49,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#normalizeEmailUnknown",
@@ -5444,8 +6969,33 @@
         "endLine": 58,
         "exported": true,
         "signatureHash": "23f4183c",
-        "jsDocStart": 51,
-        "jsDocEnd": 57
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "normalizeEmailUnknown(request: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "request",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "String(request.email || '').trim().toLowerCase()",
+            "line": 58,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#findAccountUnknown",
@@ -5456,8 +7006,39 @@
         "endLine": 68,
         "exported": true,
         "signatureHash": "facec57c",
-        "jsDocStart": 60,
-        "jsDocEnd": 67
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": "findAccountUnknown(email: string, accounts: any)",
+        "doc": null,
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "accounts",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "accounts.findByEmail(email) || null",
+            "line": 68,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/password.ts#returnResetIgnored",
@@ -5468,8 +7049,26 @@
         "endLine": 78,
         "exported": true,
         "signatureHash": "d781c8d7",
-        "jsDocStart": 70,
-        "jsDocEnd": 77
+        "jsDocStart": null,
+        "jsDocEnd": null,
+        "signature": null,
+        "doc": null,
+        "params": [],
+        "returnType": null,
+        "async": false,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 202, body: { status: 'ACCEPTED' } }",
+            "line": 78,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/http.ts#submitOrderHandler",
@@ -5479,9 +7078,40 @@
         "line": 17,
         "endLine": 25,
         "exported": true,
-        "signatureHash": "09d4cfdc",
-        "jsDocStart": 5,
-        "jsDocEnd": 16
+        "signatureHash": "ac3e492d",
+        "jsDocStart": 17,
+        "jsDocEnd": 17,
+        "signature": "submitOrderHandler(request: any, deps: any)",
+        "doc": "HTTP POST /api/orders",
+        "params": [
+          {
+            "name": "request",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "deps",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "returnAccepted(cart)",
+            "line": 24,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/http.ts#resetPasswordHandler",
@@ -5491,9 +7121,40 @@
         "line": 28,
         "endLine": 35,
         "exported": true,
-        "signatureHash": "cb202e7c",
-        "jsDocStart": 27,
-        "jsDocEnd": 27
+        "signatureHash": "4c4ff38f",
+        "jsDocStart": 28,
+        "jsDocEnd": 28,
+        "signature": "resetPasswordHandler(request: any, deps: any)",
+        "doc": "HTTP POST /password-reset/request",
+        "params": [
+          {
+            "name": "request",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "deps",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "returnResetAccepted()",
+            "line": 34,
+            "errorType": null
+          }
+        ]
       },
       {
         "id": "ts:src/http.ts#importStatementHandler",
@@ -5503,9 +7164,40 @@
         "line": 38,
         "endLine": 48,
         "exported": true,
-        "signatureHash": "864ab184",
-        "jsDocStart": 37,
-        "jsDocEnd": 37
+        "signatureHash": "9241a2f5",
+        "jsDocStart": 38,
+        "jsDocEnd": 38,
+        "signature": "importStatementHandler(command: any, deps: any)",
+        "doc": "FILE billing.statement.uploaded",
+        "params": [
+          {
+            "name": "command",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          },
+          {
+            "name": "deps",
+            "type": "any",
+            "optional": false,
+            "rest": false
+          }
+        ],
+        "returnType": null,
+        "async": true,
+        "typeText": null,
+        "members": [],
+        "extends": [],
+        "implements": [],
+        "typeRefs": [],
+        "exits": [
+          {
+            "kind": "return",
+            "text": "{ status: 200, accepted: valid.length }",
+            "line": 47,
+            "errorType": null
+          }
+        ]
       }
     ],
     "calls": [
@@ -5523,7 +7215,9 @@
           "column": 72,
           "endLine": 9
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/billing.ts#validateRows:calls:src/billing.ts:3",
@@ -5539,7 +7233,9 @@
           "column": 52,
           "endLine": 18
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/billing.ts#importRows:calls:src/billing.ts:6",
@@ -5555,7 +7251,9 @@
           "column": 67,
           "endLine": 29
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/billing.ts#parseStatementInvalid:calls:src/billing.ts:9",
@@ -5571,7 +7269,9 @@
           "column": 79,
           "endLine": 49
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/billing.ts#validateRowsInvalid:calls:src/billing.ts:11",
@@ -5587,10 +7287,12 @@
           "column": 59,
           "endLine": 59
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:2",
+        "id": "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:3",
         "subject": "ts:src/order.ts#reserveInventory",
         "predicate": "calls",
         "object": "inventory.reserve",
@@ -5599,14 +7301,16 @@
         "targetSymbol": null,
         "location": {
           "file": "src/order.ts",
-          "line": 19,
+          "line": 20,
           "column": 77,
-          "endLine": 19
+          "endLine": 20
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:4",
+        "id": "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:5",
         "subject": "ts:src/order.ts#authorizePayment",
         "predicate": "calls",
         "object": "payments.authorize",
@@ -5615,14 +7319,16 @@
         "targetSymbol": null,
         "location": {
           "file": "src/order.ts",
-          "line": 32,
+          "line": 33,
           "column": 76,
-          "endLine": 32
+          "endLine": 33
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:6",
+        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
         "subject": "ts:src/order.ts#confirmOrder",
         "predicate": "calls",
         "object": "order.confirm",
@@ -5631,14 +7337,16 @@
         "targetSymbol": null,
         "location": {
           "file": "src/order.ts",
-          "line": 43,
+          "line": 44,
           "column": 61,
-          "endLine": 43
+          "endLine": 44
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
+        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:8",
         "subject": "ts:src/order.ts#confirmOrder",
         "predicate": "calls",
         "object": "repo.save",
@@ -5647,14 +7355,16 @@
         "targetSymbol": null,
         "location": {
           "file": "src/order.ts",
-          "line": 43,
+          "line": 44,
           "column": 84,
-          "endLine": 43
+          "endLine": 44
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/order.ts#recordPending:calls:src/order.ts:11",
+        "id": "fact:ts:src/order.ts#recordPending:calls:src/order.ts:12",
         "subject": "ts:src/order.ts#recordPending",
         "predicate": "calls",
         "object": "outbox.append",
@@ -5663,11 +7373,13 @@
         "targetSymbol": null,
         "location": {
           "file": "src/order.ts",
-          "line": 74,
+          "line": 75,
           "column": 70,
-          "endLine": 74
+          "endLine": 75
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#normalizeEmail:calls:src/password.ts:1",
@@ -5683,7 +7395,9 @@
           "column": 55,
           "endLine": 9
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#normalizeEmail:calls:src/password.ts:2",
@@ -5699,7 +7413,9 @@
           "column": 55,
           "endLine": 9
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#normalizeEmail:calls:src/password.ts:3",
@@ -5715,7 +7431,9 @@
           "column": 55,
           "endLine": 9
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#findAccount:calls:src/password.ts:5",
@@ -5731,7 +7449,9 @@
           "column": 74,
           "endLine": 19
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#issueAndPersistToken:calls:src/password.ts:7",
@@ -5747,7 +7467,9 @@
           "column": 87,
           "endLine": 29
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#issueAndPersistToken:calls:src/password.ts:8",
@@ -5763,7 +7485,9 @@
           "column": 125,
           "endLine": 29
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#sendResetMail:calls:src/password.ts:10",
@@ -5779,7 +7503,9 @@
           "column": 88,
           "endLine": 39
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#normalizeEmailUnknown:calls:src/password.ts:13",
@@ -5795,7 +7521,9 @@
           "column": 62,
           "endLine": 58
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#normalizeEmailUnknown:calls:src/password.ts:14",
@@ -5811,7 +7539,9 @@
           "column": 62,
           "endLine": 58
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#normalizeEmailUnknown:calls:src/password.ts:15",
@@ -5827,7 +7557,9 @@
           "column": 62,
           "endLine": 58
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/password.ts#findAccountUnknown:calls:src/password.ts:17",
@@ -5843,7 +7575,9 @@
           "column": 81,
           "endLine": 68
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:4",
@@ -5859,7 +7593,9 @@
           "column": 16,
           "endLine": 18
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:5",
@@ -5875,7 +7611,9 @@
           "column": 9,
           "endLine": 19
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
         "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:6",
@@ -5891,10 +7629,12 @@
           "column": 25,
           "endLine": 20
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:7",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "mapPaymentDeclined",
@@ -5907,10 +7647,12 @@
           "column": 32,
           "endLine": 21
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#submitOrderHandler#L21C3S0",
+        "conditionPath": "payment.declined → then"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "recordPending",
@@ -5923,10 +7665,12 @@
           "column": 33,
           "endLine": 22
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
+        "conditionPath": "payment.timedOut → then"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:9",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:11",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "returnDeferred",
@@ -5939,10 +7683,12 @@
           "column": 74,
           "endLine": 22
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
+        "conditionPath": "payment.timedOut → then"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:12",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "confirmOrder",
@@ -5955,10 +7701,12 @@
           "column": 9,
           "endLine": 23
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:11",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:13",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "returnAccepted",
@@ -5971,10 +7719,12 @@
           "column": 10,
           "endLine": 24
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:13",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:15",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "normalizeEmail",
@@ -5987,10 +7737,12 @@
           "column": 17,
           "endLine": 29
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:14",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:16",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "findAccount",
@@ -6003,10 +7755,12 @@
           "column": 25,
           "endLine": 30
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:15",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:18",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "normalizeEmailUnknown",
@@ -6019,10 +7773,12 @@
           "column": 19,
           "endLine": 31
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "conditionPath": "!account → then"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:16",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:19",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "findAccountUnknown",
@@ -6035,10 +7791,12 @@
           "column": 57,
           "endLine": 31
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "conditionPath": "!account → then"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:17",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:20",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "returnResetIgnored",
@@ -6051,10 +7809,12 @@
           "column": 106,
           "endLine": 31
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "conditionPath": "!account → then"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:18",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:21",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "issueAndPersistToken",
@@ -6067,10 +7827,12 @@
           "column": 23,
           "endLine": 32
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:19",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:22",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "sendResetMail",
@@ -6083,10 +7845,12 @@
           "column": 9,
           "endLine": 33
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:20",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:23",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "returnResetAccepted",
@@ -6099,10 +7863,12 @@
           "column": 10,
           "endLine": 34
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:22",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:25",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "parseStatement",
@@ -6115,10 +7881,12 @@
           "column": 22,
           "endLine": 39
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:23",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:26",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "validateRows",
@@ -6131,10 +7899,12 @@
           "column": 17,
           "endLine": 40
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:24",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:28",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "parseStatementInvalid",
@@ -6147,10 +7917,12 @@
           "column": 23,
           "endLine": 42
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "conditionPath": "!valid.length → then"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:25",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:29",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "validateRowsInvalid",
@@ -6163,10 +7935,12 @@
           "column": 20,
           "endLine": 43
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "conditionPath": "!valid.length → then"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:26",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:30",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "rejectImport",
@@ -6179,10 +7953,12 @@
           "column": 12,
           "endLine": 44
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "conditionPath": "!valid.length → then"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:27",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:31",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "importRows",
@@ -6195,7 +7971,9 @@
           "column": 9,
           "endLine": 46
         },
-        "source": "ts-ast"
+        "source": "ts-ast",
+        "branchId": null,
+        "conditionPath": null
       }
     ],
     "references": [
@@ -6511,9 +8289,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 9,
+          "line": 10,
           "column": 1,
-          "endLine": 9
+          "endLine": 10
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6521,7 +8299,25 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#reserveInventory:defines:src/order.ts:1",
+        "id": "fact:ts:src/order.ts#validateCart:branchesOn:src/order.ts:1",
+        "subject": "ts:src/order.ts#validateCart",
+        "predicate": "branchesOn",
+        "object": "!order.lines?.length",
+        "source": "ts-ast",
+        "certainty": "observed",
+        "location": {
+          "file": "src/order.ts",
+          "line": 10,
+          "column": 44,
+          "endLine": 10
+        },
+        "extractor": "typescript@7.0.2",
+        "resolved": false,
+        "targetSymbol": null,
+        "condition": "static-branch"
+      },
+      {
+        "id": "fact:ts:src/order.ts#reserveInventory:defines:src/order.ts:2",
         "subject": "ts:src/order.ts#reserveInventory",
         "predicate": "defines",
         "object": "reserveInventory",
@@ -6529,9 +8325,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 19,
+          "line": 20,
           "column": 1,
-          "endLine": 19
+          "endLine": 20
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6539,7 +8335,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:2",
+        "id": "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:3",
         "subject": "ts:src/order.ts#reserveInventory",
         "predicate": "calls",
         "object": "inventory.reserve",
@@ -6547,9 +8343,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 19,
+          "line": 20,
           "column": 77,
-          "endLine": 19
+          "endLine": 20
         },
         "extractor": "typescript@7.0.2",
         "resolved": false,
@@ -6557,7 +8353,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#authorizePayment:defines:src/order.ts:3",
+        "id": "fact:ts:src/order.ts#authorizePayment:defines:src/order.ts:4",
         "subject": "ts:src/order.ts#authorizePayment",
         "predicate": "defines",
         "object": "authorizePayment",
@@ -6565,9 +8361,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 32,
+          "line": 33,
           "column": 1,
-          "endLine": 32
+          "endLine": 33
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6575,7 +8371,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:4",
+        "id": "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:5",
         "subject": "ts:src/order.ts#authorizePayment",
         "predicate": "calls",
         "object": "payments.authorize",
@@ -6583,9 +8379,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 32,
+          "line": 33,
           "column": 76,
-          "endLine": 32
+          "endLine": 33
         },
         "extractor": "typescript@7.0.2",
         "resolved": false,
@@ -6593,7 +8389,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#confirmOrder:defines:src/order.ts:5",
+        "id": "fact:ts:src/order.ts#confirmOrder:defines:src/order.ts:6",
         "subject": "ts:src/order.ts#confirmOrder",
         "predicate": "defines",
         "object": "confirmOrder",
@@ -6601,9 +8397,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 43,
+          "line": 44,
           "column": 1,
-          "endLine": 43
+          "endLine": 44
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6611,7 +8407,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:6",
+        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
         "subject": "ts:src/order.ts#confirmOrder",
         "predicate": "calls",
         "object": "order.confirm",
@@ -6619,9 +8415,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 43,
+          "line": 44,
           "column": 61,
-          "endLine": 43
+          "endLine": 44
         },
         "extractor": "typescript@7.0.2",
         "resolved": false,
@@ -6629,7 +8425,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
+        "id": "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:8",
         "subject": "ts:src/order.ts#confirmOrder",
         "predicate": "calls",
         "object": "repo.save",
@@ -6637,9 +8433,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 43,
+          "line": 44,
           "column": 84,
-          "endLine": 43
+          "endLine": 44
         },
         "extractor": "typescript@7.0.2",
         "resolved": false,
@@ -6647,7 +8443,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#returnAccepted:defines:src/order.ts:8",
+        "id": "fact:ts:src/order.ts#returnAccepted:defines:src/order.ts:9",
         "subject": "ts:src/order.ts#returnAccepted",
         "predicate": "defines",
         "object": "returnAccepted",
@@ -6655,9 +8451,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 53,
+          "line": 54,
           "column": 1,
-          "endLine": 53
+          "endLine": 54
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6665,7 +8461,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#mapPaymentDeclined:defines:src/order.ts:9",
+        "id": "fact:ts:src/order.ts#mapPaymentDeclined:defines:src/order.ts:10",
         "subject": "ts:src/order.ts#mapPaymentDeclined",
         "predicate": "defines",
         "object": "mapPaymentDeclined",
@@ -6673,9 +8469,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 63,
+          "line": 64,
           "column": 1,
-          "endLine": 63
+          "endLine": 64
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6683,7 +8479,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#recordPending:defines:src/order.ts:10",
+        "id": "fact:ts:src/order.ts#recordPending:defines:src/order.ts:11",
         "subject": "ts:src/order.ts#recordPending",
         "predicate": "defines",
         "object": "recordPending",
@@ -6691,9 +8487,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 74,
+          "line": 75,
           "column": 1,
-          "endLine": 74
+          "endLine": 75
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -6701,7 +8497,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#recordPending:calls:src/order.ts:11",
+        "id": "fact:ts:src/order.ts#recordPending:calls:src/order.ts:12",
         "subject": "ts:src/order.ts#recordPending",
         "predicate": "calls",
         "object": "outbox.append",
@@ -6709,9 +8505,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 74,
+          "line": 75,
           "column": 70,
-          "endLine": 74
+          "endLine": 75
         },
         "extractor": "typescript@7.0.2",
         "resolved": false,
@@ -6719,7 +8515,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/order.ts#returnDeferred:defines:src/order.ts:12",
+        "id": "fact:ts:src/order.ts#returnDeferred:defines:src/order.ts:13",
         "subject": "ts:src/order.ts#returnDeferred",
         "predicate": "defines",
         "object": "returnDeferred",
@@ -6727,9 +8523,9 @@
         "certainty": "observed",
         "location": {
           "file": "src/order.ts",
-          "line": 84,
+          "line": 85,
           "column": 1,
-          "endLine": 84
+          "endLine": 85
         },
         "extractor": "typescript@7.0.2",
         "resolved": true,
@@ -7205,7 +9001,25 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:7",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:branchesOn:src/http.ts:7",
+        "subject": "ts:src/http.ts#submitOrderHandler",
+        "predicate": "branchesOn",
+        "object": "payment.declined",
+        "source": "ts-ast",
+        "certainty": "observed",
+        "location": {
+          "file": "src/http.ts",
+          "line": 21,
+          "column": 3,
+          "endLine": 21
+        },
+        "extractor": "typescript@7.0.2",
+        "resolved": false,
+        "targetSymbol": null,
+        "condition": "static-branch"
+      },
+      {
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "mapPaymentDeclined",
@@ -7220,10 +9034,30 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/order.ts#mapPaymentDeclined",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#submitOrderHandler#L21C3S0",
+        "conditionPath": "payment.declined → then"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:branchesOn:src/http.ts:9",
+        "subject": "ts:src/http.ts#submitOrderHandler",
+        "predicate": "branchesOn",
+        "object": "payment.timedOut",
+        "source": "ts-ast",
+        "certainty": "observed",
+        "location": {
+          "file": "src/http.ts",
+          "line": 22,
+          "column": 3,
+          "endLine": 22
+        },
+        "extractor": "typescript@7.0.2",
+        "resolved": false,
+        "targetSymbol": null,
+        "condition": "static-branch"
+      },
+      {
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "recordPending",
@@ -7238,10 +9072,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/order.ts#recordPending",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
+        "conditionPath": "payment.timedOut → then"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:9",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:11",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "returnDeferred",
@@ -7256,10 +9092,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/order.ts#returnDeferred",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
+        "conditionPath": "payment.timedOut → then"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:12",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "confirmOrder",
@@ -7277,7 +9115,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:11",
+        "id": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:13",
         "subject": "ts:src/http.ts#submitOrderHandler",
         "predicate": "calls",
         "object": "returnAccepted",
@@ -7295,7 +9133,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:defines:src/http.ts:12",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:defines:src/http.ts:14",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "defines",
         "object": "resetPasswordHandler",
@@ -7313,7 +9151,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:13",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:15",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "normalizeEmail",
@@ -7331,7 +9169,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:14",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:16",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "findAccount",
@@ -7349,7 +9187,25 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:15",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:branchesOn:src/http.ts:17",
+        "subject": "ts:src/http.ts#resetPasswordHandler",
+        "predicate": "branchesOn",
+        "object": "!account",
+        "source": "ts-ast",
+        "certainty": "observed",
+        "location": {
+          "file": "src/http.ts",
+          "line": 31,
+          "column": 3,
+          "endLine": 31
+        },
+        "extractor": "typescript@7.0.2",
+        "resolved": false,
+        "targetSymbol": null,
+        "condition": "static-branch"
+      },
+      {
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:18",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "normalizeEmailUnknown",
@@ -7364,10 +9220,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/password.ts#normalizeEmailUnknown",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "conditionPath": "!account → then"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:16",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:19",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "findAccountUnknown",
@@ -7382,10 +9240,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/password.ts#findAccountUnknown",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "conditionPath": "!account → then"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:17",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:20",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "returnResetIgnored",
@@ -7400,10 +9260,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/password.ts#returnResetIgnored",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "conditionPath": "!account → then"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:18",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:21",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "issueAndPersistToken",
@@ -7421,7 +9283,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:19",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:22",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "sendResetMail",
@@ -7439,7 +9301,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:20",
+        "id": "fact:ts:src/http.ts#resetPasswordHandler:calls:src/http.ts:23",
         "subject": "ts:src/http.ts#resetPasswordHandler",
         "predicate": "calls",
         "object": "returnResetAccepted",
@@ -7457,7 +9319,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:defines:src/http.ts:21",
+        "id": "fact:ts:src/http.ts#importStatementHandler:defines:src/http.ts:24",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "defines",
         "object": "importStatementHandler",
@@ -7475,7 +9337,7 @@
         "condition": null
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:22",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:25",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "parseStatement",
@@ -7493,7 +9355,7 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:23",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:26",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "validateRows",
@@ -7511,7 +9373,25 @@
         "condition": "symbol-resolved"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:24",
+        "id": "fact:ts:src/http.ts#importStatementHandler:branchesOn:src/http.ts:27",
+        "subject": "ts:src/http.ts#importStatementHandler",
+        "predicate": "branchesOn",
+        "object": "!valid.length",
+        "source": "ts-ast",
+        "certainty": "observed",
+        "location": {
+          "file": "src/http.ts",
+          "line": 41,
+          "column": 3,
+          "endLine": 45
+        },
+        "extractor": "typescript@7.0.2",
+        "resolved": false,
+        "targetSymbol": null,
+        "condition": "static-branch"
+      },
+      {
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:28",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "parseStatementInvalid",
@@ -7526,10 +9406,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/billing.ts#parseStatementInvalid",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "conditionPath": "!valid.length → then"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:25",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:29",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "validateRowsInvalid",
@@ -7544,10 +9426,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/billing.ts#validateRowsInvalid",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "conditionPath": "!valid.length → then"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:26",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:30",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "rejectImport",
@@ -7562,10 +9446,12 @@
         "extractor": "typescript@7.0.2",
         "resolved": true,
         "targetSymbol": "ts:src/billing.ts#rejectImport",
-        "condition": "symbol-resolved"
+        "condition": "symbol-resolved",
+        "branchId": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "conditionPath": "!valid.length → then"
       },
       {
-        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:27",
+        "id": "fact:ts:src/http.ts#importStatementHandler:calls:src/http.ts:31",
         "subject": "ts:src/http.ts#importStatementHandler",
         "predicate": "calls",
         "object": "importRows",
@@ -7582,7 +9468,213 @@
         "targetSymbol": "ts:src/billing.ts#importRows",
         "condition": "symbol-resolved"
       }
-    ]
+    ],
+    "decisions": [
+      {
+        "id": "decision:ts:src/order.ts#validateCart#L10C44S0",
+        "symbol": "ts:src/order.ts#validateCart",
+        "kind": "if",
+        "condition": "!order.lines?.length",
+        "file": "src/order.ts",
+        "line": 10,
+        "endLine": 10,
+        "parent": null,
+        "parentArm": null,
+        "depth": 0,
+        "arms": [
+          {
+            "arm": "then",
+            "line": 10,
+            "endLine": 10,
+            "calls": [],
+            "exits": [
+              {
+                "kind": "throw",
+                "text": "new Error('CartEmpty')",
+                "line": 10,
+                "errorType": "Error"
+              }
+            ]
+          }
+        ],
+        "guarantee": "static-observed"
+      },
+      {
+        "id": "decision:ts:src/http.ts#submitOrderHandler#L21C3S0",
+        "symbol": "ts:src/http.ts#submitOrderHandler",
+        "kind": "if",
+        "condition": "payment.declined",
+        "file": "src/http.ts",
+        "line": 21,
+        "endLine": 21,
+        "parent": null,
+        "parentArm": null,
+        "depth": 0,
+        "arms": [
+          {
+            "arm": "then",
+            "line": 21,
+            "endLine": 21,
+            "calls": [
+              {
+                "callee": "mapPaymentDeclined",
+                "targetSymbol": "ts:src/order.ts#mapPaymentDeclined",
+                "line": 21,
+                "conditionPath": "payment.declined → then"
+              }
+            ],
+            "exits": [
+              {
+                "kind": "return",
+                "text": "mapPaymentDeclined(payment.error)",
+                "line": 21,
+                "errorType": null
+              }
+            ]
+          }
+        ],
+        "guarantee": "static-observed"
+      },
+      {
+        "id": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
+        "symbol": "ts:src/http.ts#submitOrderHandler",
+        "kind": "if",
+        "condition": "payment.timedOut",
+        "file": "src/http.ts",
+        "line": 22,
+        "endLine": 22,
+        "parent": null,
+        "parentArm": null,
+        "depth": 0,
+        "arms": [
+          {
+            "arm": "then",
+            "line": 22,
+            "endLine": 22,
+            "calls": [
+              {
+                "callee": "recordPending",
+                "targetSymbol": "ts:src/order.ts#recordPending",
+                "line": 22,
+                "conditionPath": "payment.timedOut → then"
+              },
+              {
+                "callee": "returnDeferred",
+                "targetSymbol": "ts:src/order.ts#returnDeferred",
+                "line": 22,
+                "conditionPath": "payment.timedOut → then"
+              }
+            ],
+            "exits": [
+              {
+                "kind": "return",
+                "text": "returnDeferred(cart)",
+                "line": 22,
+                "errorType": null
+              }
+            ]
+          }
+        ],
+        "guarantee": "static-observed"
+      },
+      {
+        "id": "decision:ts:src/http.ts#resetPasswordHandler#L31C3S2",
+        "symbol": "ts:src/http.ts#resetPasswordHandler",
+        "kind": "if",
+        "condition": "!account",
+        "file": "src/http.ts",
+        "line": 31,
+        "endLine": 31,
+        "parent": null,
+        "parentArm": null,
+        "depth": 0,
+        "arms": [
+          {
+            "arm": "then",
+            "line": 31,
+            "endLine": 31,
+            "calls": [
+              {
+                "callee": "normalizeEmailUnknown",
+                "targetSymbol": "ts:src/password.ts#normalizeEmailUnknown",
+                "line": 31,
+                "conditionPath": "!account → then"
+              },
+              {
+                "callee": "findAccountUnknown",
+                "targetSymbol": "ts:src/password.ts#findAccountUnknown",
+                "line": 31,
+                "conditionPath": "!account → then"
+              },
+              {
+                "callee": "returnResetIgnored",
+                "targetSymbol": "ts:src/password.ts#returnResetIgnored",
+                "line": 31,
+                "conditionPath": "!account → then"
+              }
+            ],
+            "exits": [
+              {
+                "kind": "return",
+                "text": "returnResetIgnored()",
+                "line": 31,
+                "errorType": null
+              }
+            ]
+          }
+        ],
+        "guarantee": "static-observed"
+      },
+      {
+        "id": "decision:ts:src/http.ts#importStatementHandler#L41C3S3",
+        "symbol": "ts:src/http.ts#importStatementHandler",
+        "kind": "if",
+        "condition": "!valid.length",
+        "file": "src/http.ts",
+        "line": 41,
+        "endLine": 45,
+        "parent": null,
+        "parentArm": null,
+        "depth": 0,
+        "arms": [
+          {
+            "arm": "then",
+            "line": 41,
+            "endLine": 45,
+            "calls": [
+              {
+                "callee": "parseStatementInvalid",
+                "targetSymbol": "ts:src/billing.ts#parseStatementInvalid",
+                "line": 42,
+                "conditionPath": "!valid.length → then"
+              },
+              {
+                "callee": "validateRowsInvalid",
+                "targetSymbol": "ts:src/billing.ts#validateRowsInvalid",
+                "line": 43,
+                "conditionPath": "!valid.length → then"
+              },
+              {
+                "callee": "rejectImport",
+                "targetSymbol": "ts:src/billing.ts#rejectImport",
+                "line": 44,
+                "conditionPath": "!valid.length → then"
+              }
+            ],
+            "exits": [
+              {
+                "kind": "return",
+                "text": "rejectImport(errors)",
+                "line": 44,
+                "errorType": null
+              }
+            ]
+          }
+        ],
+        "guarantee": "static-observed"
+      }
+    ],
+    "types": []
   },
   "runtimeModules": {
     "runtime:commerce/CheckoutEntry": {
@@ -7657,6 +9749,8 @@
             "column": 16,
             "endLine": 18
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "symbol-resolved",
           "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:4"
         },
@@ -7669,6 +9763,8 @@
             "column": 9,
             "endLine": 19
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "symbol-resolved",
           "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:5"
         },
@@ -7681,6 +9777,8 @@
             "column": 25,
             "endLine": 20
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "symbol-resolved",
           "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:6"
         },
@@ -7693,8 +9791,10 @@
             "column": 32,
             "endLine": 21
           },
+          "condition": "payment.declined → then",
+          "decisionId": "decision:ts:src/http.ts#submitOrderHandler#L21C3S0",
           "guarantee": "symbol-resolved",
-          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:7"
+          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8"
         },
         {
           "callee": "recordPending",
@@ -7705,8 +9805,10 @@
             "column": 33,
             "endLine": 22
           },
+          "condition": "payment.timedOut → then",
+          "decisionId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
           "guarantee": "symbol-resolved",
-          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8"
+          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10"
         },
         {
           "callee": "returnDeferred",
@@ -7717,8 +9819,10 @@
             "column": 74,
             "endLine": 22
           },
+          "condition": "payment.timedOut → then",
+          "decisionId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
           "guarantee": "symbol-resolved",
-          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:9"
+          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:11"
         },
         {
           "callee": "confirmOrder",
@@ -7729,8 +9833,10 @@
             "column": 9,
             "endLine": 23
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "symbol-resolved",
-          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10"
+          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:12"
         },
         {
           "callee": "returnAccepted",
@@ -7741,8 +9847,10 @@
             "column": 10,
             "endLine": 24
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "symbol-resolved",
-          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:11"
+          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:13"
         }
       ],
       "inputSources": [
@@ -7780,6 +9888,28 @@
         }
       ],
       "stages": [],
+      "decisionIds": [
+        "decision:ts:src/http.ts#submitOrderHandler#L21C3S0",
+        "decision:ts:src/http.ts#submitOrderHandler#L22C3S1"
+      ],
+      "decisionCount": 2,
+      "branches": [
+        {
+          "condition": "payment.declined",
+          "arms": [
+            "then"
+          ],
+          "line": 21
+        },
+        {
+          "condition": "payment.timedOut",
+          "arms": [
+            "then"
+          ],
+          "line": 22
+        }
+      ],
+      "typeIds": [],
       "evidenceIds": [],
       "guarantee": "declared-only",
       "unresolvedSymbols": [],
@@ -7836,6 +9966,7 @@
           "file": "src/http.ts",
           "line": 20,
           "condition": null,
+          "decisionId": null,
           "guarantee": "symbol-resolved",
           "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:6"
         }
@@ -7846,12 +9977,14 @@
           "targetSymbol": null,
           "location": {
             "file": "src/order.ts",
-            "line": 32,
+            "line": 33,
             "column": 76,
-            "endLine": 32
+            "endLine": 33
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "static-call-present",
-          "factId": "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:4"
+          "factId": "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:5"
         }
       ],
       "inputSources": [
@@ -7887,6 +10020,10 @@
       "stages": [
         "stage:ordering/submit-order/authorize-payment"
       ],
+      "decisionIds": [],
+      "decisionCount": 0,
+      "branches": [],
+      "typeIds": [],
       "evidenceIds": [
         "evidence:stage:stage:ordering/submit-order/authorize-payment",
         "evidence:slice:scenario:ordering/submit-order/success:stage:ordering/submit-order/authorize-payment"
@@ -7941,9 +10078,10 @@
           "caller": "ts:src/http.ts#submitOrderHandler",
           "file": "src/http.ts",
           "line": 22,
-          "condition": null,
+          "condition": "payment.timedOut → then",
+          "decisionId": "decision:ts:src/http.ts#submitOrderHandler#L22C3S1",
           "guarantee": "symbol-resolved",
-          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:8"
+          "factId": "fact:ts:src/http.ts#submitOrderHandler:calls:src/http.ts:10"
         }
       ],
       "callees": [
@@ -7952,12 +10090,14 @@
           "targetSymbol": null,
           "location": {
             "file": "src/order.ts",
-            "line": 74,
+            "line": 75,
             "column": 70,
-            "endLine": 74
+            "endLine": 75
           },
+          "condition": null,
+          "decisionId": null,
           "guarantee": "static-call-present",
-          "factId": "fact:ts:src/order.ts#recordPending:calls:src/order.ts:11"
+          "factId": "fact:ts:src/order.ts#recordPending:calls:src/order.ts:12"
         }
       ],
       "inputSources": [
@@ -7998,6 +10138,10 @@
       "stages": [
         "stage:ordering/payment-timeout/record-pending"
       ],
+      "decisionIds": [],
+      "decisionCount": 0,
+      "branches": [],
+      "typeIds": [],
       "evidenceIds": [
         "evidence:stage:stage:ordering/payment-timeout/record-pending",
         "evidence:slice:scenario:ordering/submit-order/payment-timeout:stage:ordering/payment-timeout/record-pending"
@@ -8030,6 +10174,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "从文件存储读取账单文件并解析为行记录。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8054,6 +10199,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "校验金额、日期与租户归属。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8082,6 +10228,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "批量写入账单行并生成导入报告。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8108,6 +10255,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "发现非法行时拒绝整个导入并返回错误报告。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8134,6 +10282,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "非法导入场景的解析步骤。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8163,6 +10312,7 @@
           "mapsTo": "outcome:billing/import-rejected"
         }
       ],
+      "branches": [],
       "explain": "校验失败并生成错误行列表。",
       "evidenceIds": [
         "outcome:billing/import-rejected"
@@ -8191,6 +10341,11 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [
+        {
+          "condition": "!order.lines?.length"
+        }
+      ],
       "explain": "验证购物车非空并计算最终金额。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8200,7 +10355,7 @@
       "scenario": "scenario:ordering/submit-order/success",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 11,
+      "line": 12,
       "symbol": "ts:src/order.ts#reserveInventory",
       "symbolName": "reserveInventory",
       "status": "resolved",
@@ -8217,6 +10372,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "通过库存端口预留本次订单所需库存。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8226,7 +10382,7 @@
       "scenario": "scenario:ordering/submit-order/success",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 21,
+      "line": 22,
       "symbol": "ts:src/order.ts#authorizePayment",
       "symbolName": "authorizePayment",
       "status": "resolved",
@@ -8254,6 +10410,7 @@
           "mapsTo": "outcome:ordering/payment-pending"
         }
       ],
+      "branches": [],
       "explain": "使用订单 ID 作为幂等键，不在本阶段捕获资金。",
       "evidenceIds": [
         "outcome:ordering/payment-declined",
@@ -8266,7 +10423,7 @@
       "scenario": "scenario:ordering/submit-order/success",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 34,
+      "line": 35,
       "symbol": "ts:src/order.ts#confirmOrder",
       "symbolName": "confirmOrder",
       "status": "resolved",
@@ -8285,6 +10442,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "将订单状态从 DRAFT 转换为 CONFIRMED，并写入持久化存储。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8294,7 +10452,7 @@
       "scenario": "scenario:ordering/submit-order/success",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 45,
+      "line": 46,
       "symbol": "ts:src/order.ts#returnAccepted",
       "symbolName": "returnAccepted",
       "status": "resolved",
@@ -8311,6 +10469,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "返回 HTTP 202 和订单 ID。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8320,7 +10479,7 @@
       "scenario": "scenario:ordering/submit-order/payment-declined",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 55,
+      "line": 56,
       "symbol": "ts:src/order.ts#mapPaymentDeclined",
       "symbolName": "mapPaymentDeclined",
       "status": "resolved",
@@ -8337,6 +10496,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "将支付拒绝映射为外部可区分的 422 错误。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8346,7 +10506,7 @@
       "scenario": "scenario:ordering/submit-order/payment-timeout",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 65,
+      "line": 66,
       "symbol": "ts:src/order.ts#recordPending",
       "symbolName": "recordPending",
       "status": "resolved",
@@ -8365,6 +10525,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "将支付重试任务写入 Outbox。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8374,7 +10535,7 @@
       "scenario": "scenario:ordering/submit-order/payment-timeout",
       "feature": "feature:ordering/submit-order",
       "file": "src/order.ts",
-      "line": 76,
+      "line": 77,
       "symbol": "ts:src/order.ts#returnDeferred",
       "symbolName": "returnDeferred",
       "status": "resolved",
@@ -8391,6 +10552,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "返回 202，表示请求已接受但结果延迟。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8417,6 +10579,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "标准化邮箱，避免大小写与空格造成的重复查询。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8443,6 +10606,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "按标准化邮箱查找账号。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8469,6 +10633,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "生成一次性令牌并保存 Hash 与有效期。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8495,6 +10660,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "通过邮件端口发送重置链接。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8521,6 +10687,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "无论账号是否存在都返回相同响应，避免账号枚举。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8545,6 +10712,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "未知账号场景的标准化步骤。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8571,6 +10739,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "查询不到账号时进入不枚举分支。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8597,6 +10766,7 @@
       "preconditions": [],
       "postconditions": [],
       "failures": [],
+      "branches": [],
       "explain": "返回与账号存在时完全相同的响应。",
       "evidenceIds": [],
       "source": "stage-annotation"
@@ -8734,10 +10904,10 @@
       "implementationUnit": "ts:src/order.ts#reserveInventory",
       "location": {
         "file": "src/order.ts",
-        "line": 11
+        "line": 12
       },
       "factIds": [
-        "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:2"
+        "fact:ts:src/order.ts#reserveInventory:calls:src/order.ts:3"
       ],
       "guarantee": "symbol-resolved",
       "certainty": "observed",
@@ -8752,10 +10922,10 @@
       "implementationUnit": "ts:src/order.ts#authorizePayment",
       "location": {
         "file": "src/order.ts",
-        "line": 21
+        "line": 22
       },
       "factIds": [
-        "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:4"
+        "fact:ts:src/order.ts#authorizePayment:calls:src/order.ts:5"
       ],
       "guarantee": "symbol-resolved",
       "certainty": "observed",
@@ -8770,11 +10940,11 @@
       "implementationUnit": "ts:src/order.ts#confirmOrder",
       "location": {
         "file": "src/order.ts",
-        "line": 34
+        "line": 35
       },
       "factIds": [
-        "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:6",
-        "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7"
+        "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:7",
+        "fact:ts:src/order.ts#confirmOrder:calls:src/order.ts:8"
       ],
       "guarantee": "symbol-resolved",
       "certainty": "observed",
@@ -8789,7 +10959,7 @@
       "implementationUnit": "ts:src/order.ts#returnAccepted",
       "location": {
         "file": "src/order.ts",
-        "line": 45
+        "line": 46
       },
       "factIds": [],
       "guarantee": "symbol-resolved",
@@ -8805,7 +10975,7 @@
       "implementationUnit": "ts:src/order.ts#mapPaymentDeclined",
       "location": {
         "file": "src/order.ts",
-        "line": 55
+        "line": 56
       },
       "factIds": [],
       "guarantee": "symbol-resolved",
@@ -8821,10 +10991,10 @@
       "implementationUnit": "ts:src/order.ts#recordPending",
       "location": {
         "file": "src/order.ts",
-        "line": 65
+        "line": 66
       },
       "factIds": [
-        "fact:ts:src/order.ts#recordPending:calls:src/order.ts:11"
+        "fact:ts:src/order.ts#recordPending:calls:src/order.ts:12"
       ],
       "guarantee": "symbol-resolved",
       "certainty": "observed",
@@ -8839,7 +11009,7 @@
       "implementationUnit": "ts:src/order.ts#returnDeferred",
       "location": {
         "file": "src/order.ts",
-        "line": 76
+        "line": 77
       },
       "factIds": [],
       "guarantee": "symbol-resolved",
@@ -9676,22 +11846,22 @@
   "files": {
     "src/billing.ts": {
       "path": "src/billing.ts",
-      "hash": "c2ba1cadd1dbe2b9c19bd0f77d08aadfce3ffa3593e1bb114f7361b3ec15779f",
+      "hash": "d9cf2138bafa153aa9c11149f713d320f3448cc38fb5464508f651d67f9e0fe3",
       "semanticHash": "b25765b741d7362afa1cc6b599873dfaa1092a0994aaab51da4a570d21050910"
     },
     "src/http.ts": {
       "path": "src/http.ts",
-      "hash": "ecec1ae9a025cf5b0d5656e2633f3e7e40a397da8aaaa981f547a0ea9ece3daf",
-      "semanticHash": "f8e273a629365a6d01b60accdf708fec9d01b4c6bc2657c4721e81de13e1580e"
+      "hash": "8078bb4bd90d5c87c5f549ea43297a2b72cb41c42675e9bc9ffd900a301ba2f8",
+      "semanticHash": "6c52dc1204ab3eb71d303542167dff80cc310c035e27e60095c62f16027799d1"
     },
     "src/order.ts": {
       "path": "src/order.ts",
-      "hash": "0818bde1042e61ad54dbf8c4c8efcd43e2cdd2565875c6c363e3a8b482d96db5",
-      "semanticHash": "5ee0775cec34e90bce5f243752de12301bcda940a6ac4ff212de8ae7d928c8b2"
+      "hash": "073d468928e4eca7ba9609c4131ea2e2380d6710099c7de2ce4e6120cb7c1563",
+      "semanticHash": "aabda381845be04bd392b1b58107140627e8fe632c2d6cff9d87d5238d385688"
     },
     "src/password.ts": {
       "path": "src/password.ts",
-      "hash": "1cfd57c4cd0696439d059997ced53a7d3dcd637fbfc3b22158bb2d71b97f640c",
+      "hash": "bea5b32dc9deda1c5dca23f45275f90811f48b089bbd7a962580c61f2e22342e",
       "semanticHash": "a89d07e8d57e4792e22f6bd9346e4d7b3664c97847ebf2f81dbf274f08826978"
     }
   },
@@ -9748,8 +11918,20 @@
       "kind": "stage"
     },
     {
+      "id": "view:flow",
+      "kind": "flow"
+    },
+    {
+      "id": "view:types",
+      "kind": "types"
+    },
+    {
       "id": "view:evidence",
       "kind": "evidence"
+    },
+    {
+      "id": "view:runtime",
+      "kind": "runtime"
     }
   ]
 }

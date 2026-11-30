@@ -28,6 +28,11 @@ const schemas = {
   get_runtime_module_contract: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
   get_diagnostics: { type: 'object', properties: { severity: { type: 'string', enum: ['info', 'warning', 'error', 'fatal'] } } },
   render_view: { type: 'object', properties: { view: { type: 'string' } } },
+  get_stage_flow: { type: 'object', properties: { stageId: { type: 'string' }, id: { type: 'string' }, symbol: { type: 'string' } } },
+  explain_symbol: { type: 'object', properties: { symbol: { type: 'string' }, id: { type: 'string' } } },
+  list_branches: { type: 'object', properties: { symbol: { type: 'string' }, stageId: { type: 'string' }, q: { type: 'string' }, limit: { type: 'number' } } },
+  list_types: { type: 'object', properties: { q: { type: 'string' }, limit: { type: 'number' } } },
+  explain_type: { type: 'object', properties: { typeId: { type: 'string' }, type: { type: 'string' }, id: { type: 'string' } } },
 };
 
 function respond(message) {

@@ -147,6 +147,7 @@ function resolveBindings(protocol, annotations, symbols, sources, stages) {
       guarantee: symbol ? (symbol.lexical ? 'lexical-presence' : 'symbol-resolved') : null,
       implements: a.implements, inputs: a.inputs, outputs: a.outputs, reads: a.reads, writes: a.writes,
       effects: a.effects, preconditions: a.preconditions, postconditions: a.postconditions, failures: a.failures,
+      branches: a.branches || [],
       explain: a.explain, evidenceIds: a.failures.map((f) => f.mapsTo), source: 'stage-annotation',
     });
     bound.add(stage.id);
@@ -258,7 +259,67 @@ function foldingSource(stage, binding, sliceHit) {
   return { source: 'declared-only', confidence: 'none' };
 }
 
-function buildRuntimeModules({ protocol, annotations, calls, index, bindings, stages, evidence, inputs }) {
+function normalizeBranchCondition(text) {
+  return String(text || '').toLowerCase().replace(/[`'"\s]/g, '').replace(/[()]/g, '');
+}
+
+function alignDeclaredBranches(declared = [], decisions = []) {
+  return declared.map((branch) => {
+    const needle = normalizeBranchCondition(branch.condition);
+    const hits = needle
+      ? decisions.filter((decision) => {
+          const observed = normalizeBranchCondition(decision.condition);
+          if (observed && (observed.includes(needle) || needle.includes(observed))) return true;
+          return (decision.arms || []).some((arm) => normalizeBranchCondition(arm.arm).includes(needle));
+        })
+      : [];
+    return {
+      ...branch,
+      observed: hits.length > 0,
+      decisionIds: hits.map((decision) => decision.id),
+      guarantee: hits.length ? 'static-observed' : 'declared-only',
+    };
+  });
+}
+
+function implementationSummary(symbol, decisions = [], calls = []) {
+  if (!symbol) return null;
+  const arms = decisions.reduce((total, decision) => total + (decision.arms || []).length, 0);
+  return {
+    symbol: symbol.id,
+    symbolName: symbol.name,
+    kind: symbol.kind,
+    file: symbol.file,
+    line: symbol.line,
+    endLine: symbol.endLine,
+    signature: symbol.signature || null,
+    doc: symbol.doc || null,
+    params: symbol.params || [],
+    returnType: symbol.returnType || null,
+    async: Boolean(symbol.async),
+    exits: symbol.exits || [],
+    decisionIds: decisions.map((decision) => decision.id),
+    decisionCount: decisions.length,
+    branchCount: arms,
+    typeRefs: symbol.typeRefs || [],
+    typeCount: new Set((symbol.typeRefs || []).map((ref) => ref.resolvedId).filter(Boolean)).size,
+    callCount: calls.length,
+    guarantee: decisions.length ? 'static-observed' : 'declared-only',
+  };
+}
+
+function indexBySymbol(items, key = 'symbol') {
+  const map = new Map();
+  for (const item of items || []) {
+    const id = item[key];
+    if (!id) continue;
+    if (!map.has(id)) map.set(id, []);
+    map.get(id).push(item);
+  }
+  return map;
+}
+
+function buildRuntimeModules({ protocol, annotations, calls, index, bindings, stages, evidence, inputs, decisions = [] }) {
   const declared = new Map((protocol.runtimeModules || []).map((m) => [m.id, { ...m }]));
   for (const a of annotations.filter((x) => x.syntax === 'module')) {
     const m = declared.get(a.module) || { id: a.module, name: a.module, kind: 'runtime', symbols: [] };
@@ -288,9 +349,12 @@ function buildRuntimeModules({ protocol, annotations, calls, index, bindings, st
     const callees = [];
     for (const c of calls) {
       const to = callTarget(c, index);
-      if (own.has(c.subject)) callees.push({ callee: c.object, targetSymbol: to, location: c.location, guarantee: to?.startsWith('ts:') ? 'symbol-resolved' : 'static-call-present', factId: c.id });
-      if (to && own.has(to)) callers.push({ caller: c.subject, file: c.file, line: c.location?.line || null, condition: c.condition || null, guarantee: to?.startsWith('ts:') ? 'symbol-resolved' : 'static-call-present', factId: c.id });
+      const conditioned = c.conditionPath || null;
+      if (own.has(c.subject)) callees.push({ callee: c.object, targetSymbol: to, location: c.location, condition: conditioned, decisionId: c.branchId || null, guarantee: to?.startsWith('ts:') ? 'symbol-resolved' : 'static-call-present', factId: c.id });
+      if (to && own.has(to)) callers.push({ caller: c.subject, file: c.file, line: c.location?.line || null, condition: conditioned, decisionId: c.branchId || null, guarantee: to?.startsWith('ts:') ? 'symbol-resolved' : 'static-call-present', factId: c.id });
     }
+    const moduleDecisions = decisions.filter((decision) => own.has(decision.symbol));
+    const typeIds = [...new Set(symbolIds.flatMap((id) => (index.byId.get(id)?.typeRefs || []).map((ref) => ref.resolvedId).filter(Boolean)))];
     const callerStages = [...new Set(callers.map((c) => stageBySymbol.get(c.caller)).filter(Boolean))];
     const boundStages = [...new Set(symbolIds.map((id) => stageBySymbol.get(id)).filter(Boolean))];
     const stageDetails = [...new Set([...boundStages, ...callerStages])].map((id) => stages[id]).filter(Boolean);
@@ -324,6 +388,12 @@ function buildRuntimeModules({ protocol, annotations, calls, index, bindings, st
       stateLinks,
       features,
       stages: stageDetails.map((s) => s.id),
+      decisionIds: moduleDecisions.map((decision) => decision.id),
+      decisionCount: moduleDecisions.length,
+      branches: moduleDecisions.map((decision) => ({
+        condition: decision.condition, arms: (decision.arms || []).map((arm) => arm.arm), line: decision.line,
+      })),
+      typeIds,
       evidenceIds: moduleEvidence.map((e) => e.id),
       guarantee: moduleEvidence.map((e) => e.guarantee).filter(Boolean).sort().pop() || 'declared-only',
       unresolvedSymbols: (m.symbols || []).filter((s) => !(index.byName.get(s.symbol) || []).some((x) => x.file === s.file)).map((s) => `${s.file}#${s.symbol}`),
@@ -384,7 +454,7 @@ function makePaths(protocol, stages, bindings, slices, entrypoints) {
   return paths;
 }
 
-function makeCoverage(protocol, stages, bindings, paths, slices) {
+function makeCoverage(protocol, stages, bindings, paths, slices, decisions = [], types = []) {
   const features = protocol.features || [];
   const scenarios = protocol.scenarios || [];
   const outcomes = protocol.outcomes || [];
@@ -395,16 +465,22 @@ function makeCoverage(protocol, stages, bindings, paths, slices) {
   const verifiedOutcomes = outcomes.filter((o) => scenarios.some((s) => s.outcome === o.id && ((paths[s.id]?.tested || []).length || (paths[s.id]?.runtime || []).length))).length;
   const implementationNodes = new Set(Object.values(slices).flatMap((s) => s.nodes)).size;
   const ratio = (a, b) => (b ? Number((a / b).toFixed(4)) : 0);
+  const boundStageList = stageList.filter((s) => bindings.some((b) => b.stage === s.id && b.status === 'resolved'));
+  const conditioned = boundStageList.filter((s) => (s.implementation?.decisionCount || 0) > 0).length;
+  const typeLinked = boundStageList.filter((s) => (s.implementation?.typeCount || 0) > 0).length;
   return {
     featureCoverage: ratio(completeFeatures, features.length),
     scenarioCoverage: ratio(completeScenarios, scenarios.length),
     stageBindingCoverage: ratio(boundStages, stageList.length),
     outcomeEvidenceCoverage: ratio(verifiedOutcomes, outcomes.length),
+    branchCoverage: ratio(conditioned, boundStageList.length),
+    typeLinkCoverage: ratio(typeLinked, boundStageList.length),
     semanticCompressionRate: stageList.length ? Number((implementationNodes / stageList.length).toFixed(2)) : 0,
     implementationNodes,
     stageCount: stageList.length,
     evidenceScale: {
       features: features.length, scenarios: scenarios.length, stages: stageList.length, outcomes: outcomes.length,
+      decisions: decisions.length, types: types.length,
       trackedFiles: 0, symbols: 0, calls: 0, facts: 0,
     },
   };
@@ -461,15 +537,22 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   const stageObjects = {};
   for (const [id, st] of Object.entries(stages)) {
     const binding = bindings.find((b) => b.stage === id && b.status === 'resolved') || bindings.find((b) => b.stage === id) || null;
+    const symbol = binding?.symbol ? symbolIndex.byId.get(binding.symbol) || null : null;
+    const declaredBranches = [...(st.branches || []), ...(binding?.branches || [])].filter((branch, index, list) =>
+      list.findIndex((item) => item.condition === branch.condition) === index);
     stageObjects[id] = {
       ...st, binding, bindings: bindings.filter((b) => b.stage === id), evidence: byStage.get(id) || [],
       folding: { source: 'interface-skeleton', confidence: 'high', sliceHit: true },
+      preconditions: binding?.preconditions || [], postconditions: binding?.postconditions || [],
+      branches: declaredBranches,
+      branchAlignment: alignDeclaredBranches(declaredBranches, []),
+      implementation: implementationSummary(symbol, [], []),
     };
   }
 
   const runtimeModules = buildRuntimeModules({
     protocol: skeletonProtocol, annotations: [], calls, index: symbolIndex,
-    bindings, stages, evidence, inputs: facts.imports || [],
+    bindings, stages, evidence, inputs: facts.imports || [], decisions: [],
   });
   const paths = makePaths(skeletonProtocol, stages, bindings, slices, entrypoints);
   mark('skeleton-model');
@@ -502,13 +585,15 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   for (const inf of skeletonProtocol.interfaces || []) {
     semanticHashes[inf.id] = canonicalHash(inf);
   }
-  const coverage = makeCoverage(skeletonProtocol, stageObjects, bindings, paths, slices);
+  const coverage = makeCoverage(skeletonProtocol, stageObjects, bindings, paths, slices, [], []);
   coverage.evidenceScale = {
     features: Object.keys(skeletonProtocol.features || {}).length,
     scenarios: (skeletonProtocol.scenarios || []).length,
     stages: Object.keys(stages).length,
     outcomes: (skeletonProtocol.outcomes || []).length,
     interfaces: (skeletonProtocol.interfaces || []).length,
+    decisions: 0,
+    types: 0,
     symbols: symbols.length,
     calls: calls.length,
     facts: facts.facts.length,
@@ -551,7 +636,7 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
       interfaceHash: canonicalHash(skeletonProtocol.interfaces || []),
       artifactHash: null,
     },
-    implementationGraph: { symbols, calls, references: [], facts: facts.facts },
+    implementationGraph: { symbols, calls, references: [], facts: facts.facts, decisions: [], types: [] },
     interfaces: Object.fromEntries((skeletonProtocol.interfaces || []).map((x) => [x.id, x])),
     runtimeModules, bindings, evidence, claims,
     hierarchy: skeletonProtocol.hierarchy || [], files: {}, views: skeletonProtocol.views || [],
@@ -591,6 +676,10 @@ export function compile(manifest, options = {}) {
   const facts = provider || lexicalFacts(base, files);
   const symbols = facts.symbols || [];
   const calls = facts.calls || [];
+  const decisions = facts.decisions || [];
+  const codeTypes = facts.types || [];
+  const decisionsBySymbol = indexBySymbol(decisions);
+  const callsBySubject = indexBySymbol(calls, 'subject');
   const symbolIndex = buildSymbolIndex(symbols);
 
   const bindings = resolveBindings(protocol, stageAnnotations, symbols, sources, stages);
@@ -641,16 +730,25 @@ export function compile(manifest, options = {}) {
     const binding = bindings.find((b) => b.stage === id && b.status === 'resolved') || bindings.find((b) => b.stage === id) || null;
     const hit = Object.values(slices).some((s) => s.nodes.includes(binding?.symbol));
     const stageEvidence = byStage.get(id) || [];
+    const symbol = binding?.symbol ? symbolIndex.byId.get(binding.symbol) || null : null;
+    const stageDecisions = binding?.symbol ? decisionsBySymbol.get(binding.symbol) || [] : [];
+    const declaredBranches = [...(st.branches || []), ...(binding?.branches || [])].filter((branch, index, list) =>
+      list.findIndex((item) => item.condition === branch.condition) === index);
     stageObjects[id] = {
       ...st,
       binding,
       bindings: bindings.filter((b) => b.stage === id),
       evidence: stageEvidence,
       folding: { ...foldingSource(st, binding, hit), sliceHit: hit },
+      preconditions: binding?.preconditions || st.preconditions || [],
+      postconditions: binding?.postconditions || st.postconditions || [],
+      branches: declaredBranches,
+      branchAlignment: alignDeclaredBranches(declaredBranches, stageDecisions),
+      implementation: implementationSummary(symbol, stageDecisions, binding?.symbol ? callsBySubject.get(binding.symbol) || [] : []),
     };
   }
 
-  const runtimeModules = buildRuntimeModules({ protocol, annotations: moduleAnnotations, calls, index: symbolIndex, bindings, stages, evidence, inputs: facts.imports || [] });
+  const runtimeModules = buildRuntimeModules({ protocol, annotations: moduleAnnotations, calls, index: symbolIndex, bindings, stages, evidence, inputs: facts.imports || [], decisions });
   mark('runtime+evidence');
   const paths = makePaths(protocol, stages, bindings, slices, entrypoints);
   const outcomes = {};
@@ -689,6 +787,14 @@ export function compile(manifest, options = {}) {
   for (const m of Object.values(runtimeModules)) {
     for (const issue of m.diagnostics) diagnostics.push(diag(issue.code, issue.severity, issue.message, { condition: 'RUNTIME_MODULE', scope: m.id }));
   }
+  for (const stage of Object.values(stageObjects)) {
+    for (const branch of stage.branchAlignment || []) {
+      if (branch.observed || !branch.condition) continue;
+      diagnostics.push(diag('BRANCH_DECLARED_ONLY', 'warning', `${stage.id} declares branch "${branch.condition}" but the bound symbol has no matching static branch`, {
+        stage: stage.id, scenario: stage.scenario, condition: 'BRANCH_ALIGNMENT', guarantee: 'declared-only',
+      }));
+    }
+  }
   for (const a of legacyAnnotations) {
     diagnostics.push(diag('MIGRATION_REVIEW_REQUIRED', 'info', `legacy annotation ${a.id} needs Feature/Scenario/Stage migration`, { condition: 'ANNOTATION_MIGRATION', certainty: 'declared', file: a.file, line: a.line }));
   }
@@ -707,13 +813,15 @@ export function compile(manifest, options = {}) {
     fileObjects[f] = { path: f, hash, semanticHash: semanticHashes[f] };
   }
 
-  const coverage = makeCoverage(protocol, stages, bindings, paths, slices);
+  const coverage = makeCoverage(protocol, stageObjects, bindings, paths, slices, decisions, codeTypes);
   coverage.evidenceScale = {
     ...coverage.evidenceScale,
     trackedFiles: files.length,
     symbols: symbols.length,
     calls: calls.length,
     facts: facts.facts?.length || 0,
+    decisions: decisions.length,
+    types: codeTypes.length,
     resolvedCalls: calls.filter((c) => c.targetSymbol?.startsWith('ts:')).length,
   };
 
@@ -771,6 +879,7 @@ export function compile(manifest, options = {}) {
     },
     implementationGraph: {
       symbols, calls, references: facts.imports || [], facts: facts.facts || [],
+      decisions, types: codeTypes,
     },
     runtimeModules,
     bindings, evidence, claims,
@@ -780,7 +889,10 @@ export function compile(manifest, options = {}) {
       { id: 'view:features', kind: 'features' },
       { id: 'view:feature-chain', kind: 'feature-chain' },
       { id: 'view:stage', kind: 'stage' },
+      { id: 'view:flow', kind: 'flow' },
+      { id: 'view:types', kind: 'types' },
       { id: 'view:evidence', kind: 'evidence' },
+      { id: 'view:runtime', kind: 'runtime' },
     ],
   };
   for (const error of checkTwin(twin)) {

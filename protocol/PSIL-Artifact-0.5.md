@@ -9,12 +9,14 @@ format, formatVersion, build, project,
 features, scenarios, stages, outcomes,
 actors, channels, contracts, resources, effects, entrypoints,
 paths, diagnostics, coverage, integrity,
-implementationGraph{symbols,calls,references,facts},
+implementationGraph{symbols,calls,references,facts,decisions,types},
 bindings, evidence, claims, files, hierarchy, views
 ```
 
 `features/scenarios/stages/outcomes` 是默认查询入口；`implementationGraph` 与 `files/hierarchy`
-仍然保留，但只在第四层「实现证据」中访问。
+仍然保留，但只在第四层「实现证据」中访问。`decisions` 与 `types` 构成实现细节层：
+每个 Stage 的 `implementation` 用符号 ID 链接到方法内分支与对象类型；详见
+`PSIL-Implementation-Details-0.5.md`。
 
 ## 2. paths
 
@@ -59,8 +61,10 @@ featureCoverage          有 Actor + Channel + Input + Outcome 的 Feature / 全
 scenarioCoverage         有 Trigger + Outcome + Stage 链的 Scenario / 全部 Scenario
 stageBindingCoverage     有 resolved 绑定的 Stage / 全部 Stage
 outcomeEvidenceCoverage  有 tested 或 runtime 证据的 Outcome / 全部 Outcome
+branchCoverage           绑定符号含静态 Decision 的 Stage / 有 resolved 绑定的 Stage
+typeLinkCoverage         绑定符号含可解析类型引用的 Stage / 有 resolved 绑定的 Stage
 semanticCompressionRate  切片实现节点数 / Stage 数
-evidenceScale            trackedFiles / symbols / calls / facts（仅证据层规模，不是主 KPI）
+evidenceScale            trackedFiles / symbols / calls / facts / decisions / types（仅证据层规模，不是主 KPI）
 ```
 
 ## 5. claims 与 evidence

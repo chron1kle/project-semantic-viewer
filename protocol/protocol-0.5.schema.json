@@ -101,6 +101,19 @@
         "writes": { "type": "array", "items": { "type": "string" } },
         "effects": { "type": "array", "items": { "type": "string" } },
         "stateTransition": { "type": "object" },
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["condition"],
+            "properties": {
+              "condition": { "type": "string", "description": "代码条件表达式，例如 payment.declined" },
+              "mapsTo": { "type": "string", "description": "条件成立后到达的 Outcome / Stage / 契约" },
+              "compensation": { "type": "string" },
+              "explain": { "type": "string" }
+            }
+          }
+        },
         "failures": {
           "type": "array",
           "items": {

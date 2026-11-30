@@ -15,12 +15,18 @@
  * @psil.effect external-call resource:payment-provider
  * @psil.failure PaymentDeclined -> outcome:ordering/payment-declined
  * @psil.failure Timeout -> retry:payment-standard
+ * @psil.branch payment.declined -> outcome:ordering/payment-declined
+ * @psil.branch payment.timedOut -> outcome:ordering/payment-pending
  * @psil.precondition 订单 ID 已生成
  * @psil.postcondition 未捕获资金
  * @psil.explain 使用订单 ID 作为幂等键。
  */
 export async function authorizePayment(order, payments) { ... }
 ```
+
+`@psil.branch <condition> [-> <mapsTo>] [compensation=<id>]` 把业务分支条件映射到 Outcome / Stage / 契约。
+编译器会用 `condition` 与 AST 抽取出的 `Decision.condition` 对齐；对齐结果显示在 `stage.branchAlignment`，
+未匹配时产生 `BRANCH_DECLARED_ONLY`。详见 `PSIL-Implementation-Details-0.5.md`。
 
 `@psil.stage` 必需；其他标签可选。`@psil.stage` 支持三种引用：
 

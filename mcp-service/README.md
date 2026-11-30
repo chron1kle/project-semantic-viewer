@@ -13,7 +13,7 @@ MCP 服务：把 semantic-viewer 的编译能力与孪生图景查询暴露给 A
 | 项目适配 | `compile_bundle` | 编译并把 Twin 写回同一个 Bundle |
 | 项目适配 | `sync_project_bundle` | 主入口：生成或更新，最终返回 bundlePath |
 | 运行时 | `mount_bundle` | 加载 Bundle 到运行时会话 |
-| 运行时 | `query_bundle` | overview / 功能 / 场景 / 阶段 / 模块 / 路径 / 诊断等查询 |
+| 运行时 | `query_bundle` | overview / 功能 / 场景 / 阶段 / 实现流 / 符号 / 分支 / 类型 / 模块 / 路径 / 诊断等查询 |
 | 运行时 | `unmount_bundle` | 显式解除挂载 |
 | 运行时 | `list_sessions` | 列出仍常驻的会话 |
 

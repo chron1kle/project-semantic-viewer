@@ -12,6 +12,7 @@
 - `PSIL-Interface-Skeleton-0.5.md`：接口骨架协议，多语言支持与不读源码编译。
 - `PSIL-Test-Cases-0.5.md`：接口测试案例规范（`testRef` 链接到目标项目的 `psil-tests/`）。
 - `PSIL-Diagnostics-0.5.md`：行为与运行时诊断码。
+- `PSIL-Implementation-Details-0.5.md`：方法内分支（Decision）、对象类型（TypeRecord）与 Stage 实现摘要。
 - `PSIL-Artifact-0.5.md`：Twin 产物结构、五层路径、完整性与 KPI。
 
 ## 构建

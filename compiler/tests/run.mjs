@@ -73,6 +73,9 @@ for (const view of ['view:features', 'view:feature-chain', 'view:stage', 'view:e
   const v = buildView(twin, view, { feature: 'feature:ordering/submit-order', stage: stageId, id: view });
   ok(v.nodes.length > 0 && v.edges.length > 0, `${view} 有可展示节点与边`);
 }
+const flowMap = buildView(twin, 'view:flow', { id: 'view:flow', stage: 'stage:ordering/submit-order/validate-cart' });
+ok(flowMap.nodes.some((node) => node.kind === 'decision') && flowMap.nodes.some((node) => node.kind === 'exit'), 'view:flow 渲染方法内条件与出口');
+ok(buildView(twin, 'view:types', { id: 'view:types' }).nodes.length === 0, 'view:types 在无类型声明时诚实为空');
 ok(mermaid(buildView(twin, 'view:features')).startsWith('flowchart LR'), '视图可输出 Mermaid');
 const html = renderHtml(twin);
 ok(html.includes('功能全景') && html.includes('view:feature-chain') && html.includes('staticSliced') && html.length > 20000, 'HTML 地图首屏为功能目录并含四层视图');
@@ -86,6 +89,8 @@ ok(draft.migration.requiresHumanReview.includes('outcome.kind') && draft.migrati
 const source = `/**\n * @psil.stage scenario:ordering/submit-order/success#authorize-payment\n * @psil.scenario scenario:ordering/submit-order/success\n * @psil.implements feature:payment/authorize\n * @psil.symbol authorizePayment\n * @psil.effect external-call resource:payment-provider\n * @psil.failure PaymentDeclined -> outcome:ordering/payment-declined\n */`;
 const parsed = parseAnnotations(source, 'src/order.ts')[0];
 ok(parsed.symbol === 'authorizePayment' && parsed.failures[0].mapsTo === 'outcome:ordering/payment-declined' && parsed.effects[0].includes('resource:payment-provider'), '同时解析 @psil.stage 全套标签');
+const branchParsed = parseAnnotations('/**\n * @psil.stage stage:ordering/submit-order/success#authorize-payment\n * @psil.branch payment.declined -> outcome:ordering/payment-declined\n * @psil.branch payment.timedOut -> outcome:ordering/payment-pending compensation=stage:ordering/retry\n */', 'src/http.ts')[0];
+ok(branchParsed.branches.length === 2 && branchParsed.branches[0].condition === 'payment.declined' && branchParsed.branches[0].mapsTo === 'outcome:ordering/payment-declined' && branchParsed.branches[1].compensation === 'stage:ordering/retry', '解析 @psil.branch 条件分支与补偿');
 const legacy = parseAnnotations('/**\n * @psil.begin usecase:order/Submit kind=usecase category=behavioral\n * @psil.bind primaryImplementation: submitOrder\n * @psil.formal\n * MUST calls authorize\n */', 'src/order.ts')[0];
 ok(legacy.syntax === 'legacy' && legacy.kind === 'usecase' && legacy.formal.some((x) => x.includes('calls authorize')), '兼容 @psil.begin 旧注释');
 
@@ -136,6 +141,26 @@ const rmView = buildView(twin, 'view:runtime', { id: 'view:runtime', module: 'ru
 ok(rmView.nodes.length > 0 && rmView.edges.length > 0, 'view:runtime 可渲染运行时模块关系');
 ok(renderHtml(twin).includes('view:runtime') && renderHtml(twin).includes('支付网关客户端'), 'HTML 地图包含运行时模块视图与数据');
 ok(TOOLS.includes('list_runtime_modules') && TOOLS.includes('get_runtime_module_contract'), 'MCP 工具清单包含运行时模块工具');
+
+const deepDecisions = twin.implementationGraph.decisions || [];
+ok(deepDecisions.length >= 5 && twin.implementationGraph.types.length === 0, '实现细节层抽取方法内 Decision，且无类型声明时诚实为空');
+const declineDecision = deepDecisions.find((d) => d.symbol.endsWith('#submitOrderHandler') && d.condition === 'payment.declined');
+ok(Boolean(declineDecision), 'Decision 保留代码条件 payment.declined');
+ok(declineDecision.arms[0].calls.some((c) => c.targetSymbol?.includes('mapPaymentDeclined')) && declineDecision.arms[0].exits.some((e) => e.kind === 'return'), 'Decision 分支记录条件调用与 return 出口');
+const validateStage = twin.stages['stage:ordering/submit-order/validate-cart'];
+ok(validateStage.implementation?.decisionCount === 1 && validateStage.implementation.signature.includes('validateCart'), 'Stage 挂载方法实现摘要');
+ok(validateStage.branchAlignment?.some((branch) => branch.condition === '!order.lines?.length' && branch.observed), '声明分支 @psil.branch 与静态 Decision 对齐');
+ok(twin.stages['stage:ordering/submit-order/authorize-payment'].implementation?.callCount > 0, 'Stage 实现摘要统计调用数');
+ok(twin.coverage.branchCoverage > 0 && twin.coverage.evidenceScale.decisions >= 5, 'coverage 输出条件覆盖率与 Decision 规模');
+const flow = query(twin, 'get_stage_flow', { stageId: 'stage:ordering/submit-order/validate-cart' }).data;
+ok(flow.symbol.name === 'validateCart' && flow.decisions.length === 1 && flow.decisions[0].arms[0].exits[0].errorType === 'Error', 'get_stage_flow 返回方法内条件与 throw 出口');
+const explainedSymbol = query(twin, 'explain_symbol', { symbol: declineDecision.symbol }).data;
+ok(explainedSymbol.decisions.length >= 2 && explainedSymbol.outgoingCalls.some((c) => c.conditionPath), 'explain_symbol 串联条件分支与条件调用');
+const branchList = query(twin, 'list_branches', { symbol: declineDecision.symbol }).data;
+ok(branchList.length >= 2 && branchList[0].arms.length > 0, 'list_branches 可按符号过滤并返回分支臂');
+ok(query(twin, 'list_types', {}).data.length === 0, 'list_types 在无类型声明时返回空数组');
+ok(twin.runtimeModules['runtime:commerce/CheckoutEntry'].callees.some((c) => c.condition === 'payment.declined → then'), 'Runtime Module 调用点携带条件路径');
+ok(['get_stage_flow', 'explain_symbol', 'list_branches', 'list_types', 'explain_type'].every((tool) => TOOLS.includes(tool)), 'MCP 工具清单包含实现细节查询');
 
 const skeletonTwin = compile(path.join(root, 'example/skeleton-project.psil.json'));
 ok(skeletonTwin.build.mode === 'skeleton' && skeletonTwin.build.extractor === 'interface-skeleton@0.5', '骨架模式从接口声明编译，不依赖源码');

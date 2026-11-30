@@ -4,6 +4,7 @@
  * @psil.implements feature:ordering/submit-order
  * @psil.symbol validateCart
  * @psil.input contract:ordering/SubmitOrderCommand@1
+ * @psil.branch !order.lines?.length
  * @psil.explain 验证购物车非空并计算最终金额。
  */
 export function validateCart(order: any) { if (!order.lines?.length) throw new Error('CartEmpty'); return order; }

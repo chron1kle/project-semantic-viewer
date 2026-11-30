@@ -16,7 +16,7 @@ function blankAnnotation(file, line) {
   return {
     syntax: 'stage', file, line, endLine: line, stage: null, scenario: null,
     implements: null, symbol: null, inputs: [], outputs: [], reads: [], writes: [],
-    effects: [], preconditions: [], postconditions: [], failures: [], explain: null,
+    effects: [], preconditions: [], postconditions: [], failures: [], branches: [], explain: null,
   };
 }
 
@@ -105,6 +105,10 @@ export function parseAnnotations(source, file, offsetLine = 0) {
       const tag = raw.split(/\s+/, 1)[0];
       if ((m = /^@psil\.failure\s+(\S+)\s*->\s*(\S+)/.exec(raw))) {
         stage.failures.push({ condition: m[1], mapsTo: m[2] });
+      } else if ((m = /^@psil\.branch\s+(.+?)\s*->\s*(\S+)(?:\s+compensation=(\S+))?\s*$/.exec(raw))) {
+        stage.branches.push({ condition: m[1].trim(), mapsTo: m[2], ...(m[3] ? { compensation: m[3] } : {}) });
+      } else if ((m = /^@psil\.branch\s+(.+)$/.exec(raw))) {
+        stage.branches.push({ condition: m[1].trim() });
       } else if ((m = /^@psil\.explain\s+(.+)/.exec(raw))) {
         stage.explain = m[1].trim();
       } else if (STAGE_TAGS[tag] && tag !== '@psil.stage') {

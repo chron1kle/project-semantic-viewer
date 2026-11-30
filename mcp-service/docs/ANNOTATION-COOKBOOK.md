@@ -17,6 +17,8 @@
  * @psil.effect external-call resource:payment-provider
  * @psil.failure PaymentDeclined -> outcome:ordering/payment-declined
  * @psil.failure Timeout -> retry:payment-standard
+ * @psil.branch payment.declined -> outcome:ordering/payment-declined
+ * @psil.branch payment.timedOut -> outcome:ordering/payment-pending
  * @psil.precondition 订单 ID 已生成
  * @psil.postcondition 未捕获资金
  * @psil.explain 使用订单 ID 作为幂等键。
@@ -34,8 +36,13 @@ export async function authorizePayment(order, payments) { ... }
 | `@psil.reads` / `@psil.writes` | 资源 | 资源访问核对 |
 | `@psil.effect <kind> <resource>` | 外部副作用 | 副作用核对 |
 | `@psil.failure <Err> -> <outcome>` | 失败映射 | 失败路径核对 |
+| `@psil.branch <cond> -> <target>` | 方法内业务分支 | `stage.branchAlignment` / `BRANCH_DECLARED_ONLY` |
 | `@psil.precondition` / `@psil.postcondition` | 前后条件 | L1 边界 |
 | `@psil.explain` | 业务说明 | 文档 |
+
+`@psil.branch` 与 `@psil.failure` 的区别：failure 表达“出错后去哪”，branch 表达“条件成立后走向哪条正常 / 可区分路径”。
+`condition` 建议直接写源码表达式（如 `payment.declined`），否则编译器无法与静态 Decision 对齐。
+类型用途不需要写进协议：给 `interface / type / class / enum` 的 JSDoc 写一句说明即可，编译器生成 `implementationGraph.types`。
 
 ## 2. RuntimeModule 注释（绑定到复用执行单元）
 

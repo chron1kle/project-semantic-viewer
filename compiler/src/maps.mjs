@@ -169,6 +169,72 @@ function evidenceView(t, args = {}) {
   return { id: args.id || 'view:evidence', kind: 'evidence', nodes: dedupeNodes(nodes), edges: dedupeEdges(edges), note: '实现证据：符号 → 调用 → 文件 / 测试 / Trace。' };
 }
 
+function flowView(t, args = {}) {
+  const stage = args.stage ? t.stages?.[args.stage] : null;
+  const symbolId = args.symbol || stage?.binding?.symbol || Object.values(t.stages || {}).find((s) => s.implementation?.decisionCount)?.binding?.symbol;
+  const symbol = (t.implementationGraph?.symbols || []).find((s) => s.id === symbolId);
+  if (!symbol) return { id: args.id || 'view:flow', kind: 'flow', nodes: [], edges: [], note: '未找到实现符号' };
+  const nodes = [{ id: symbol.id, label: symbol.name, kind: 'symbol', layer: 0, meta: { signature: symbol.signature, file: symbol.file } }];
+  const edges = [];
+  const decisions = (t.implementationGraph?.decisions || []).filter((d) => d.symbol === symbol.id).slice(0, 12);
+  for (const decision of decisions) {
+    nodes.push({ id: decision.id, label: decision.condition || decision.kind, kind: 'decision', layer: 1, meta: { kind: decision.kind, line: decision.line } });
+    edges.push({ from: symbol.id, to: decision.id, type: 'decides', source: 'static-observed' });
+    for (const arm of (decision.arms || []).slice(0, 4)) {
+      const armId = `${decision.id}#arm:${arm.arm}`;
+      nodes.push({ id: armId, label: arm.arm, kind: 'arm', layer: 2 });
+      edges.push({ from: decision.id, to: armId, type: 'arm', source: 'static-observed' });
+      for (const call of (arm.calls || []).slice(0, 4)) {
+        const target = call.targetSymbol || `${armId}#call:${call.callee}`;
+        nodes.push({ id: target, label: call.callee, kind: 'call', layer: 3 });
+        edges.push({ from: armId, to: target, type: 'calls', source: 'static-call-present' });
+      }
+      for (const exit of (arm.exits || []).slice(0, 2)) {
+        const exitId = `${armId}#exit:${exit.kind}:${exit.line}`;
+        nodes.push({ id: exitId, label: `${exit.kind} ${exit.text || ''}`.trim(), kind: 'exit', layer: 3 });
+        edges.push({ from: armId, to: exitId, type: exit.kind, source: 'static-observed' });
+      }
+    }
+  }
+  for (const ref of (symbol.typeRefs || []).slice(0, 10)) {
+    if (!ref.resolvedId) continue;
+    nodes.push({ id: ref.resolvedId, label: ref.name, kind: 'type', layer: 1 });
+    edges.push({ from: symbol.id, to: ref.resolvedId, type: 'usesType', source: 'static-observed' });
+  }
+  return { id: args.id || 'view:flow', kind: 'flow', nodes: dedupeNodes(nodes), edges: dedupeEdges(edges), note: '实现流：符号 → 条件 → 分支 → 调用 / 出口；类型仅做链接。' };
+}
+
+function typesView(t, args = {}) {
+  const types = t.implementationGraph?.types || [];
+  const focus = args.type || args.id;
+  const nodes = [];
+  const edges = [];
+  if (focus) {
+    const type = types.find((x) => x.id === focus || x.name === focus);
+    if (!type) return { id: args.id || 'view:types', kind: 'types', nodes: [], edges: [], note: '未找到类型' };
+    nodes.push({ id: type.id, label: type.name, kind: 'type', layer: 0, meta: { kind: type.kind, doc: type.doc } });
+    for (const member of (type.members || []).slice(0, 30)) {
+      const id = `${type.id}#member:${member.name}`;
+      nodes.push({ id, label: member.name, kind: 'member', layer: 1, meta: { type: member.type } });
+      edges.push({ from: type.id, to: id, type: 'hasMember', source: 'static-observed' });
+    }
+    for (const usage of (type.usedBy || []).slice(0, 20)) {
+      nodes.push({ id: usage.symbol, label: label(usage.symbol), kind: 'symbol', layer: 2 });
+      edges.push({ from: type.id, to: usage.symbol, type: 'usedBy', source: 'static-observed' });
+    }
+    return { id: args.id || 'view:types', kind: 'types', nodes: dedupeNodes(nodes), edges: dedupeEdges(edges), note: `类型模型：${type.name} · ${(type.members || []).length} 成员 · ${(type.usedBy || []).length} 使用点。` };
+  }
+  const byName = new Map(types.map((type) => [type.name, type]));
+  for (const type of types.slice(0, 140)) {
+    nodes.push({ id: type.id, label: type.name, kind: 'type', layer: type.kind === 'interface' ? 0 : type.kind === 'type' ? 1 : type.kind === 'class' ? 2 : 3, meta: { typeKind: type.kind, members: (type.members || []).length, usages: (type.usedBy || []).length } });
+    for (const base of [...(type.extends || []), ...(type.implements || [])]) {
+      const resolved = byName.get(base.split('<')[0].trim());
+      if (resolved) edges.push({ from: type.id, to: resolved.id, type: 'inherits', source: 'static-observed' });
+    }
+  }
+  return { id: args.id || 'view:types', kind: 'types', nodes: dedupeNodes(nodes), edges: dedupeEdges(edges), note: `类型目录：${types.length} 个类型；按继承关系连线。` };
+}
+
 function diagnosticsFor(t, featureId) {
   const f = t.features[featureId];
   if (!f) return [];
@@ -194,13 +260,15 @@ function dedupeEdges(edges) {
 }
 
 export function buildView(t, viewId, args = {}) {
-  const view = (t.views || []).find((v) => v.id === viewId) || { kind: viewId };
-  const kind = view.kind || String(viewId).replace('view:', '');
+  const view = (t.views || []).find((v) => v.id === viewId) || { kind: String(viewId).replace(/^view:/, '') };
+  const kind = String(view.kind || viewId).replace(/^view:/, '');
   if (kind === 'features' || kind === 'overview') return featuresView(t);
   if (kind === 'feature-chain') return featureChainView(t, args);
   if (kind === 'stage') return stageView(t, args);
   if (kind === 'evidence' || kind === 'call' || kind === 'architecture') return evidenceView(t, args);
   if (kind === 'runtime') return runtimeView(t, args);
+  if (kind === 'flow') return flowView(t, args);
+  if (kind === 'types') return typesView(t, args);
   return featuresView(t);
 }
 

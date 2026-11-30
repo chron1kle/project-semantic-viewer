@@ -34,12 +34,65 @@ function buildOverview(twin) {
       outcomes: count(twin.outcomes),
       runtimeModules: count(twin.runtimeModules),
       contracts: count(twin.contracts),
+      decisions: (twin.implementationGraph?.decisions || []).length,
+      types: (twin.implementationGraph?.types || []).length,
+      symbols: (twin.implementationGraph?.symbols || []).length,
       diagnostics: diagnostics.length,
     },
     diagnosticsBySeverity: bySeverity,
     coverage: twin.coverage || null,
     integrity: twin.integrity || null,
-    hint: '用 query_bundle 的 operation 下钻：features / scenarios / stages / runtime_modules / diagnostics / paths / search',
+    hint: '用 query_bundle 的 operation 下钻：features / scenarios / stages / runtime_modules / diagnostics / paths / search；深粒度用 granularity（覆盖率与热点）/ flow（Stage 方法内分支）/ symbol / branches / types / type',
+  };
+}
+
+function granularityReport(twin) {
+  const stages = Object.values(twin.stages || {});
+  const bound = stages.filter((stage) => stage.binding?.symbol);
+  const decisions = twin.implementationGraph?.decisions || [];
+  const types = twin.implementationGraph?.types || [];
+  const decisionsBySymbol = new Map();
+  for (const decision of decisions) {
+    if (!decisionsBySymbol.has(decision.symbol)) decisionsBySymbol.set(decision.symbol, []);
+    decisionsBySymbol.get(decision.symbol).push(decision);
+  }
+  const hotspots = bound.map((stage) => {
+    const implementation = stage.implementation || {};
+    return {
+      stage: stage.id, name: stage.name, feature: stage.feature || null,
+      symbol: stage.binding?.symbol || null, signature: implementation.signature || null,
+      decisionCount: implementation.decisionCount || 0, branchCount: implementation.branchCount || 0,
+      callCount: implementation.callCount || 0, typeCount: implementation.typeCount || 0,
+    };
+  }).sort((a, b) => b.decisionCount - a.decisionCount || b.branchCount - a.branchCount);
+  const unbound = stages.filter((stage) => !stage.binding?.symbol).map((stage) => ({ stage: stage.id, name: stage.name }));
+  const thin = bound.filter((stage) => (stage.implementation?.decisionCount || 0) === 0).map((stage) => ({ stage: stage.id, name: stage.name, symbol: stage.binding?.symbol }));
+  const undocumentedTypes = types.filter((type) => !type.doc).map((type) => ({ id: type.id, name: type.name, kind: type.kind, usages: (type.usedBy || []).length }));
+  const moduleCondensed = Object.values(twin.runtimeModules || {}).map((module) => ({
+    id: module.id, name: module.name,
+    conditionedCallers: (module.callers || []).filter((caller) => caller.condition).length,
+    conditionedCallees: (module.callees || []).filter((callee) => callee.condition).length,
+    decisions: module.decisionCount || 0,
+  })).filter((module) => module.conditionedCallers || module.conditionedCallees || module.decisions);
+  const hints = [];
+  if (!decisions.length) hints.push('没有抽取到任何 Decision：检查 tsconfig / trackedGlobs 是否覆盖源码，或项目确实没有条件分支。');
+  if (hotspots[0]?.decisionCount > 20) hints.push(`Stage ${hotspots[0].stage} 绑定方法含 ${hotspots[0].decisionCount} 个条件，考虑按业务结果拆 Scenario，或只对关键分支写 @psil.branch。`);
+  if (thin.length) hints.push(`${thin.length} 个已绑定 Stage 的方法没有静态分支：确认这是薄适配函数，而不是 Stage 绑错了符号。`);
+  if (unbound.length) hints.push(`${unbound.length} 个 Stage 没有绑定实现符号：补 @psil.symbol 或 annotationIndex。`);
+  if (undocumentedTypes.length) hints.push(`${undocumentedTypes.length} 个类型缺少 JSDoc 说明：给 interface / type / class / enum 补一句用途，前端才能回答“这个类型是做什么的”。`);
+  if ((twin.coverage?.branchCoverage ?? 0) < 0.3 && bound.length) hints.push('branchCoverage 较低：如果项目是业务系统，检查是否只绑定了入口函数而漏掉了内部决策方法。');
+  return {
+    coverage: {
+      branchCoverage: twin.coverage?.branchCoverage ?? null,
+      typeLinkCoverage: twin.coverage?.typeLinkCoverage ?? null,
+    },
+    counts: { stages: stages.length, boundStages: bound.length, decisions: decisions.length, types: types.length, hotspots: hotspots.filter((item) => item.decisionCount).length },
+    hotspots: hotspots.slice(0, 12),
+    thinStages: thin.slice(0, 20),
+    unboundStages: unbound.slice(0, 20),
+    undocumentedTypes: undocumentedTypes.slice(0, 20),
+    conditionedModules: moduleCondensed.slice(0, 12),
+    hints,
   };
 }
 
@@ -117,6 +170,11 @@ function searchTwin(twin, q, limit = 20) {
   for (const x of Object.values(twin.outcomes || {})) push('outcome', x.id, x.name);
   for (const x of Object.values(twin.runtimeModules || {})) push('runtimeModule', x.id, x.name);
   for (const x of Object.values(twin.contracts || {})) push('contract', x.id, x.name || x.id);
+  for (const x of twin.implementationGraph?.symbols || []) {
+    if (String(x.id).startsWith('ts:') || x.kind === 'function' || x.kind === 'method') push('symbol', x.id, x.name);
+  }
+  for (const x of twin.implementationGraph?.types || []) push('type', x.id, x.name);
+  for (const x of twin.implementationGraph?.decisions || []) push('decision', x.id, x.condition || x.kind);
   return out.slice(0, limit);
 }
 
@@ -128,6 +186,7 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
   let data;
   switch (operation) {
     case 'overview': data = buildOverview(twin); break;
+    case 'granularity': data = granularityReport(twin); break;
     case 'features': data = q.query(twin, 'list_features', args); break;
     case 'feature': data = q.query(twin, 'explain_feature', { id, budget: limit }); break;
     case 'scenarios': data = q.query(twin, 'list_scenarios', args); break;
@@ -140,6 +199,14 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
       }));
       break;
     case 'stage': data = q.query(twin, 'explain_stage', { id }); break;
+    case 'flow': data = q.query(twin, 'get_stage_flow', {
+      stageId: id && twin.stages?.[id] ? id : null,
+      symbol: args.symbol || (id && !twin.stages?.[id] ? id : null),
+    }); break;
+    case 'symbol': data = q.query(twin, 'explain_symbol', { symbol: args.symbol || id }); break;
+    case 'branches': data = q.query(twin, 'list_branches', { ...args, symbol: args.symbol || id }); break;
+    case 'types': data = q.query(twin, 'list_types', { ...args, q: args.q || args.query || id }); break;
+    case 'type': data = q.query(twin, 'explain_type', { typeId: args.typeId || id, type: args.type }); break;
     case 'outcomes': data = Object.values(twin.outcomes || {}); break;
     case 'outcome': data = twin.outcomes?.[id] || null; break;
     case 'runtime_modules': data = q.query(twin, 'list_runtime_modules', { budget: limit }); break;
@@ -179,7 +246,8 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
 }
 
 export const OPERATIONS = [
-  'overview', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage',
+  'overview', 'granularity', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage', 'flow', 'symbol',
+  'branches', 'types', 'type',
   'outcomes', 'outcome', 'runtime_modules', 'runtime_module', 'trace_module', 'module_contract',
   'contracts', 'contract', 'diagnostics', 'paths', 'evidence', 'slice', 'search', 'raw', 'sessions',
 ];

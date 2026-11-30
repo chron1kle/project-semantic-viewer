@@ -25,7 +25,8 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
   psil validate <project.psil.json>
   psil migrate <0.4-project.psil.json> [--out migration-draft.json]
   psil features|explain|scenarios|scenario|stage|paths|impact|edit-contract|slice|runtime-modules|runtime-module|runtime-contract|diagnostics <twin.json> [id]
-  psil map <twin.json> [view:features|view:feature-chain|view:stage|view:evidence] [feature-or-stage-id] [--format mermaid]
+  psil symbol|flow|branches|types|type <twin.json> [id|query]
+  psil map <twin.json> [view:features|view:feature-chain|view:stage|view:flow|view:types|view:evidence|view:runtime] [feature-or-stage-id] [--format mermaid]
   psil render <twin.json> [--out feature-map.html]
   psil mcp <twin.json>
   工具列表: ${TOOLS.join(', ')}`);
@@ -76,10 +77,15 @@ if (cmd === 'verify') {
   else if (cmd === 'runtime-module') output = query(twin, 'explain_runtime_module', args).data;
   else if (cmd === 'runtime-contract') output = query(twin, 'get_runtime_module_contract', args).data;
   else if (cmd === 'diagnostics') output = query(twin, 'get_diagnostics', args).data;
+  else if (cmd === 'symbol') output = query(twin, 'explain_symbol', { ...args, symbol: id }).data;
+  else if (cmd === 'flow') output = query(twin, 'get_stage_flow', twin.stages?.[id] ? { ...args, stageId: id } : { ...args, symbol: id }).data;
+  else if (cmd === 'branches') output = query(twin, 'list_branches', { ...args, symbol: id }).data;
+  else if (cmd === 'types') output = query(twin, 'list_types', { ...args, q: id }).data;
+  else if (cmd === 'type') output = query(twin, 'explain_type', { ...args, type: id }).data;
   else if (cmd === 'map') {
     const viewId = id || 'view:features';
     const target = positional[2];
-    const view = buildView(twin, viewId, { feature: target, stage: target, id: viewId });
+    const view = buildView(twin, viewId, { feature: target, stage: target, type: target, symbol: target, id: viewId });
     if (option('format', 'json') === 'mermaid') output = viewId === 'view:feature-chain' && target ? renderFeature(twin, target) : mermaid(view);
     else output = view;
   } else if (cmd === 'render') {

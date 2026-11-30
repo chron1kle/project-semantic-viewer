@@ -63,8 +63,10 @@
 
 对每个模块，编译器从 0.4 AST 事实层自动补齐：
 
-- `callers`：调用该模块符号的调用点，含 caller、file、line、condition、guarantee；
-- `callees`：模块内部发出的调用，含 callee、targetSymbol、location；
+- `callers`：调用该模块符号的调用点，含 caller、file、line、condition、decisionId、guarantee；
+  `condition` 是调用点所在分支的完整条件路径（如 `payment.declined → then`），不是声明字段；
+- `callees`：模块内部发出的调用，含 callee、targetSymbol、location、condition、decisionId；
+- `branches` / `decisionIds` / `typeIds`：模块符号内部的条件分支与对象类型链接，供深粒度视图下钻；
 - `inputSources`：协议声明的输入 + 调用者所在 Stage + 调用点文件；
 - `outputConsumers`：协议声明的输出 / 消费者 + 调用者 Stage 对应的 Feature；
 - `stateLinks`：声明的状态 + 绑定 Stage 的 reads / writes / effects；

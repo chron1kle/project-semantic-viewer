@@ -1,0 +1,26 @@
+{
+  "name": "psil-feature-map",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "Feature-first 项目行为地图：0.5 功能模型 + 0.4 AST 证据层",
+  "bin": {
+    "psil": "./bin/psil.mjs"
+  },
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "build": "node scripts/build-dist.mjs",
+    "compile": "node bin/psil.mjs compile example/project.psil.json --out example/project-twin.json",
+    "validate": "node bin/psil.mjs validate example/project.psil.json",
+    "migrate": "node bin/psil.mjs migrate example/legacy-project.psil.json --out example/migration-draft.json",
+    "features": "node bin/psil.mjs features example/project-twin.json",
+    "explain": "node bin/psil.mjs explain example/project-twin.json feature:ordering/submit-order",
+    "scenario": "node bin/psil.mjs scenario example/project-twin.json scenario:ordering/submit-order/success",
+    "stage": "node bin/psil.mjs stage example/project-twin.json stage:ordering/submit-order/authorize-payment",
+    "paths": "node bin/psil.mjs paths example/project-twin.json scenario:ordering/submit-order/success",
+    "impact": "node bin/psil.mjs impact example/project-twin.json symbol:src/submit-order.ts#authorizePayment",
+    "map": "node bin/psil.mjs map example/project-twin.json view:feature-chain feature:ordering/submit-order --format mermaid",
+    "render": "node bin/psil.mjs render example/project-twin.json --out example/feature-map.html",
+    "mcp": "node bin/psil.mjs mcp example/project-twin.json"
+  }
+}

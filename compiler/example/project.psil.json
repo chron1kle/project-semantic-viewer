@@ -1,0 +1,265 @@
+{
+  "apiVersion": "psil.dev/v0.5",
+  "project": {
+    "id": "project:commerce-v05",
+    "name": "Commerce Feature Map（v0.5 证据版）",
+    "root": ".",
+    "tsconfig": "tsconfig.psil.json",
+    "sourceRevision": "feature-map-0.5.0",
+    "trackedGlobs": ["src/*.ts"],
+    "excludedGlobs": []
+  },
+  "hierarchy": [
+    {
+      "id": "project:commerce-v05",
+      "children": [
+        { "id": "component:api", "files": [{ "path": "src/http.ts" }] },
+        { "id": "component:ordering", "files": [{ "path": "src/order.ts" }] },
+        { "id": "component:identity", "files": [{ "path": "src/password.ts" }] },
+        { "id": "component:billing", "files": [{ "path": "src/billing.ts" }] }
+      ]
+    }
+  ],
+  "actors": [
+    { "id": "actor:customer", "name": "消费者", "kind": "external-user" },
+    { "id": "actor:payment-provider", "name": "支付服务商", "kind": "external-system" },
+    { "id": "actor:operator", "name": "账单操作员", "kind": "external-user" }
+  ],
+  "channels": [
+    { "id": "channel:http-api", "name": "HTTP API", "kind": "http" },
+    { "id": "channel:web-ui", "name": "Web UI", "kind": "ui" },
+    { "id": "channel:event-topic", "name": "文件事件主题", "kind": "event" },
+    { "id": "channel:file-drop", "name": "账单文件投递目录", "kind": "file" }
+  ],
+  "contracts": [
+    { "id": "contract:ordering/SubmitOrderCommand@1", "name": "提交订单命令", "kind": "input", "fields": ["orderId", "customerId", "lines", "total"] },
+    { "id": "contract:ordering/SubmitOrderAccepted@1", "name": "订单已接受", "kind": "output", "fields": ["orderId", "status"] },
+    { "id": "contract:ordering/PaymentPending@1", "name": "支付处理中", "kind": "output", "fields": ["orderId", "status"] },
+    { "id": "contract:ordering/PaymentDeclined@1", "name": "支付拒绝", "kind": "output", "fields": ["errorCode", "reason"] },
+    { "id": "contract:identity/ResetRequest@1", "name": "重置密码请求", "kind": "input", "fields": ["email"] },
+    { "id": "contract:identity/ResetAccepted@1", "name": "重置请求已接受", "kind": "output", "fields": ["status"] },
+    { "id": "contract:billing/ImportCommand@1", "name": "账单导入命令", "kind": "input", "fields": ["file", "tenantId"] },
+    { "id": "contract:billing/ImportReport@1", "name": "导入报告", "kind": "output", "fields": ["accepted", "rejected"] }
+  ],
+  "resources": [
+    { "id": "resource:db/orders", "name": "订单表", "kind": "database-table" },
+    { "id": "resource:db/outbox", "name": "Outbox 表", "kind": "database-table" },
+    { "id": "resource:db/accounts", "name": "账号表", "kind": "database-table" },
+    { "id": "resource:db/statements", "name": "账单行表", "kind": "database-table" },
+    { "id": "resource:payment-provider", "name": "支付网关", "kind": "external-api" },
+    { "id": "resource:mailer", "name": "邮件服务", "kind": "external-api" },
+    { "id": "resource:blob/statements", "name": "账单文件存储", "kind": "object-storage" }
+  ],
+  "effects": [
+    { "id": "effect:inventory/reserved", "name": "库存已预留", "kind": "state-write" },
+    { "id": "effect:payment/authorization-requested", "name": "支付授权请求已发出", "kind": "external-call" },
+    { "id": "effect:ordering/order-confirmed", "name": "订单已确认", "kind": "state-write" },
+    { "id": "effect:payment/retry-scheduled", "name": "支付重试已入队", "kind": "message" },
+    { "id": "effect:identity/reset-mail-requested", "name": "重置邮件已请求", "kind": "external-call" },
+    { "id": "effect:billing/rows-imported", "name": "账单行已写入", "kind": "state-write" },
+    { "id": "effect:billing/import-rejected", "name": "导入被拒绝", "kind": "error-mapping" }
+  ],
+  "features": [
+    {
+      "id": "feature:ordering/submit-order",
+      "name": "提交订单",
+      "description": "消费者提交购物车，系统预留库存、授权支付并确认订单。",
+      "actors": ["actor:customer", "actor:payment-provider"],
+      "channels": ["channel:http-api", "channel:web-ui"],
+      "input": "contract:ordering/SubmitOrderCommand@1",
+      "scenarios": [
+        "scenario:ordering/submit-order/success",
+        "scenario:ordering/submit-order/payment-declined",
+        "scenario:ordering/submit-order/payment-timeout"
+      ],
+      "outcomes": ["outcome:ordering/order-accepted", "outcome:ordering/payment-declined", "outcome:ordering/payment-pending"]
+    },
+    {
+      "id": "feature:identity/reset-password",
+      "name": "重置密码",
+      "description": "未登录用户请求重置链接；无论账号是否存在都返回相同响应。",
+      "actors": ["actor:customer"],
+      "channels": ["channel:web-ui", "channel:http-api"],
+      "input": "contract:identity/ResetRequest@1",
+      "scenarios": [
+        "scenario:identity/reset-password/success",
+        "scenario:identity/reset-password/account-not-found"
+      ],
+      "outcomes": ["outcome:identity/reset-accepted", "outcome:identity/reset-ignored"]
+    },
+    {
+      "id": "feature:billing/import-statement",
+      "name": "导入账单",
+      "description": "操作员投递账单文件，系统校验并批量导入；非法行导致整体拒绝。",
+      "actors": ["actor:operator"],
+      "channels": ["channel:file-drop", "channel:event-topic"],
+      "input": "contract:billing/ImportCommand@1",
+      "scenarios": [
+        "scenario:billing/import-statement/success",
+        "scenario:billing/import-statement/invalid-row"
+      ],
+      "outcomes": ["outcome:billing/import-completed", "outcome:billing/import-rejected"]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "scenario:ordering/submit-order/success",
+      "name": "订单提交成功",
+      "feature": "feature:ordering/submit-order",
+      "trigger": { "type": "http", "operation": "POST /api/orders" },
+      "context": { "identity": "authenticated-customer", "featureFlags": ["checkout-v2"] },
+      "input": "contract:ordering/SubmitOrderCommand@1",
+      "stages": [
+        { "id": "stage:ordering/submit-order/validate-cart", "name": "验证购物车", "inputs": ["contract:ordering/SubmitOrderCommand@1"] },
+        { "id": "stage:ordering/submit-order/reserve-inventory", "name": "预留库存", "after": "stage:ordering/submit-order/validate-cart", "effects": ["effect:inventory/reserved"] },
+        { "id": "stage:ordering/submit-order/authorize-payment", "name": "支付授权", "after": "stage:ordering/submit-order/reserve-inventory", "effects": ["effect:payment/authorization-requested"], "failures": [{ "condition": "PaymentDeclined", "mapsTo": "outcome:ordering/payment-declined" }, { "condition": "Timeout", "mapsTo": "outcome:ordering/payment-pending", "compensation": "stage:ordering/payment-timeout/record-pending", "requiresCompensation": true }] },
+        { "id": "stage:ordering/submit-order/confirm-order", "name": "确认并持久化订单", "after": "stage:ordering/submit-order/authorize-payment", "writes": ["resource:db/orders"], "effects": ["effect:ordering/order-confirmed"], "stateTransition": { "entity": "Order", "from": "DRAFT", "to": "CONFIRMED" } },
+        { "id": "stage:ordering/submit-order/return-accepted", "name": "返回订单已接受", "after": "stage:ordering/submit-order/confirm-order", "outputs": ["contract:ordering/SubmitOrderAccepted@1"] }
+      ],
+      "outcome": "outcome:ordering/order-accepted",
+      "testEvidence": [{ "testCase": "ordering.acceptance.submits-order", "file": "tests/ordering.test.ts", "line": 42, "stageIds": ["stage:ordering/submit-order/validate-cart", "stage:ordering/submit-order/reserve-inventory", "stage:ordering/submit-order/authorize-payment", "stage:ordering/submit-order/confirm-order", "stage:ordering/submit-order/return-accepted"] }],
+      "runtimeEvidence": [{ "traceId": "trace-20261129-0001", "sampled": true, "stageIds": ["stage:ordering/submit-order/validate-cart", "stage:ordering/submit-order/reserve-inventory", "stage:ordering/submit-order/authorize-payment", "stage:ordering/submit-order/confirm-order", "stage:ordering/submit-order/return-accepted"] }]
+    },
+    {
+      "id": "scenario:ordering/submit-order/payment-declined",
+      "name": "支付被业务拒绝",
+      "feature": "feature:ordering/submit-order",
+      "trigger": { "type": "failure", "source": "stage:ordering/submit-order/authorize-payment", "condition": "PaymentDeclined" },
+      "context": { "identity": "authenticated-customer" },
+      "input": "contract:ordering/SubmitOrderCommand@1",
+      "stages": [{ "id": "stage:ordering/payment-declined/map-error", "name": "映射支付拒绝错误", "outputs": ["contract:ordering/PaymentDeclined@1"] }],
+      "outcome": "outcome:ordering/payment-declined"
+    },
+    {
+      "id": "scenario:ordering/submit-order/payment-timeout",
+      "name": "支付超时后延迟处理",
+      "feature": "feature:ordering/submit-order",
+      "trigger": { "type": "failure", "source": "stage:ordering/submit-order/authorize-payment", "condition": "Timeout" },
+      "context": { "retryPolicy": "policy:payment/standard-retry" },
+      "input": "contract:ordering/SubmitOrderCommand@1",
+      "stages": [
+        { "id": "stage:ordering/payment-timeout/record-pending", "name": "记录待重试支付", "writes": ["resource:db/outbox"], "effects": ["effect:payment/retry-scheduled"] },
+        { "id": "stage:ordering/payment-timeout/return-deferred", "name": "返回延迟结果", "after": "stage:ordering/payment-timeout/record-pending", "outputs": ["contract:ordering/PaymentPending@1"] }
+      ],
+      "outcome": "outcome:ordering/payment-pending"
+    },
+    {
+      "id": "scenario:identity/reset-password/success",
+      "name": "账号存在时发送重置链接",
+      "feature": "feature:identity/reset-password",
+      "trigger": { "type": "http", "operation": "POST /password-reset/request" },
+      "context": { "identity": "anonymous", "rateLimit": "5/hour" },
+      "input": "contract:identity/ResetRequest@1",
+      "stages": [
+        { "id": "stage:identity/reset-password/normalize-email", "name": "标准化邮箱", "inputs": ["contract:identity/ResetRequest@1"] },
+        { "id": "stage:identity/reset-password/find-account", "name": "查找账号", "after": "stage:identity/reset-password/normalize-email", "reads": ["resource:db/accounts"] },
+        { "id": "stage:identity/reset-password/issue-and-persist-token", "name": "生成并保存一次性令牌", "after": "stage:identity/reset-password/find-account", "writes": ["resource:db/accounts"] },
+        { "id": "stage:identity/reset-password/send-reset-mail", "name": "发送重置邮件", "after": "stage:identity/reset-password/issue-and-persist-token", "effects": ["effect:identity/reset-mail-requested"] },
+        { "id": "stage:identity/reset-password/return-202", "name": "返回 202", "after": "stage:identity/reset-password/send-reset-mail", "outputs": ["contract:identity/ResetAccepted@1"] }
+      ],
+      "outcome": "outcome:identity/reset-accepted",
+      "testEvidence": [{ "testCase": "identity.reset.sends-mail", "stageIds": ["stage:identity/reset-password/normalize-email", "stage:identity/reset-password/find-account", "stage:identity/reset-password/issue-and-persist-token", "stage:identity/reset-password/send-reset-mail", "stage:identity/reset-password/return-202"] }]
+    },
+    {
+      "id": "scenario:identity/reset-password/account-not-found",
+      "name": "账号不存在时不枚举",
+      "feature": "feature:identity/reset-password",
+      "trigger": { "type": "http", "operation": "POST /password-reset/request#unknown-account" },
+      "context": { "identity": "anonymous" },
+      "input": "contract:identity/ResetRequest@1",
+      "stages": [
+        { "id": "stage:identity/reset-password/normalize-email-unknown", "name": "标准化邮箱（未知账号）" },
+        { "id": "stage:identity/reset-password/find-account-unknown", "name": "查找账号（未命中）", "after": "stage:identity/reset-password/normalize-email-unknown", "reads": ["resource:db/accounts"] },
+        { "id": "stage:identity/reset-password/return-202-no-enumeration", "name": "返回相同 202", "after": "stage:identity/reset-password/find-account-unknown", "outputs": ["contract:identity/ResetAccepted@1"] }
+      ],
+      "outcome": "outcome:identity/reset-ignored"
+    },
+    {
+      "id": "scenario:billing/import-statement/success",
+      "name": "账单导入成功",
+      "feature": "feature:billing/import-statement",
+      "trigger": { "type": "message", "operation": "billing.statement.uploaded" },
+      "context": { "identity": "service-account", "tenant": "tenant-a" },
+      "input": "contract:billing/ImportCommand@1",
+      "stages": [
+        { "id": "stage:billing/import-statement/parse-file", "name": "解析账单文件", "inputs": ["contract:billing/ImportCommand@1"] },
+        { "id": "stage:billing/import-statement/validate-rows", "name": "校验账单行", "after": "stage:billing/import-statement/parse-file" },
+        { "id": "stage:billing/import-statement/import-rows", "name": "批量写入账单行", "after": "stage:billing/import-statement/validate-rows", "writes": ["resource:db/statements"], "effects": ["effect:billing/rows-imported"] }
+      ],
+      "outcome": "outcome:billing/import-completed",
+      "testEvidence": [{ "testCase": "billing.import.accepts-valid-file", "stageIds": ["stage:billing/import-statement/parse-file", "stage:billing/import-statement/validate-rows", "stage:billing/import-statement/import-rows"] }]
+    },
+    {
+      "id": "scenario:billing/import-statement/invalid-row",
+      "name": "非法行导致导入拒绝",
+      "feature": "feature:billing/import-statement",
+      "trigger": { "type": "message", "operation": "billing.statement.uploaded#invalid" },
+      "context": { "identity": "service-account" },
+      "input": "contract:billing/ImportCommand@1",
+      "stages": [
+        { "id": "stage:billing/import-statement/parse-file-invalid", "name": "解析账单文件（非法）", "inputs": ["contract:billing/ImportCommand@1"] },
+        { "id": "stage:billing/import-statement/validate-rows-invalid", "name": "校验失败", "after": "stage:billing/import-statement/parse-file-invalid", "failures": [{ "condition": "InvalidAmount", "mapsTo": "outcome:billing/import-rejected" }] },
+        { "id": "stage:billing/import-statement/reject-import", "name": "返回拒绝报告", "after": "stage:billing/import-statement/validate-rows-invalid", "effects": ["effect:billing/import-rejected"] }
+      ],
+      "outcome": "outcome:billing/import-rejected"
+    }
+  ],
+  "outcomes": [
+    { "id": "outcome:ordering/order-accepted", "name": "订单已接受", "kind": "success", "externalOutput": { "httpStatus": 202, "contract": "contract:ordering/SubmitOrderAccepted@1" } },
+    { "id": "outcome:ordering/payment-declined", "name": "支付被拒绝", "kind": "rejected", "externalOutput": { "httpStatus": 422, "contract": "contract:ordering/PaymentDeclined@1", "errorCode": "PAYMENT_DECLINED" } },
+    { "id": "outcome:ordering/payment-pending", "name": "支付处理中", "kind": "deferred", "externalOutput": { "httpStatus": 202, "contract": "contract:ordering/PaymentPending@1" } },
+    { "id": "outcome:identity/reset-accepted", "name": "重置请求已接受", "kind": "success", "externalOutput": { "httpStatus": 202, "contract": "contract:identity/ResetAccepted@1" } },
+    { "id": "outcome:identity/reset-ignored", "name": "重置请求已接受（账号不存在）", "kind": "rejected", "externalOutput": { "httpStatus": 202, "contract": "contract:identity/ResetAccepted@1", "note": "避免账号枚举，外部响应与成功一致" } },
+    { "id": "outcome:billing/import-completed", "name": "账单导入完成", "kind": "success", "externalOutput": { "httpStatus": 200, "contract": "contract:billing/ImportReport@1" } },
+    { "id": "outcome:billing/import-rejected", "name": "账单导入被拒绝", "kind": "rejected", "externalOutput": { "httpStatus": 422, "contract": "contract:billing/ImportReport@1", "errorCode": "INVALID_ROW" } }
+  ],
+  "runtimeModules": [
+    {
+      "id": "runtime:commerce/CheckoutEntry",
+      "name": "Web 下单入口",
+      "kind": "http-handler",
+      "symbols": [{ "file": "src/http.ts", "symbol": "submitOrderHandler" }],
+      "conditions": ["user submits checkout form"],
+      "inputs": [{ "source": "http:POST /api/orders", "contract": "contract:ordering/SubmitOrderCommand@1" }],
+      "outputs": [{ "destination": "stage:ordering/submit-order/validate-cart", "consumer": "feature:ordering/submit-order" }],
+      "consumers": ["feature:ordering/submit-order"],
+      "contracts": ["contract:ordering/SubmitOrderCommand@1"],
+      "state": [{ "resource": "resource:session/State", "mode": "read" }],
+      "features": ["feature:ordering/submit-order"],
+      "explain": "把 HTTP 请求转换为提交订单功能链的首个 Stage。"
+    },
+    {
+      "id": "runtime:commerce/PaymentGatewayClient",
+      "name": "支付网关客户端",
+      "kind": "external-integration",
+      "symbols": [{ "file": "src/order.ts", "symbol": "authorizePayment" }],
+      "conditions": ["authorize-payment stage is reached", "idempotency key available"],
+      "inputs": [{ "source": "stage:ordering/submit-order/authorize-payment", "contract": "contract:ordering/SubmitOrderCommand@1" }],
+      "outputs": [{ "destination": "outcome:ordering/payment-declined", "consumer": "outcome:ordering/payment-declined" }],
+      "consumers": ["outcome:ordering/payment-declined"],
+      "contracts": ["contract:ordering/PaymentDeclined@1"],
+      "state": [{ "resource": "resource:payment-provider", "mode": "effect" }],
+      "features": ["feature:ordering/submit-order"],
+      "explain": "把订单金额和幂等键交给外部支付端口，失败映射为拒绝结果。"
+    },
+    {
+      "id": "runtime:commerce/RetryOutbox",
+      "name": "支付重试 Outbox",
+      "kind": "persistence",
+      "symbols": [{ "file": "src/order.ts", "symbol": "recordPending" }],
+      "conditions": ["Timeout from authorize-payment"],
+      "inputs": [{ "source": "stage:ordering/payment-timeout/record-pending", "contract": "contract:ordering/PaymentPending@1" }],
+      "outputs": [{ "destination": "outcome:ordering/payment-pending", "consumer": "outcome:ordering/payment-pending" }],
+      "consumers": ["outcome:ordering/payment-pending"],
+      "state": [{ "resource": "resource:db/outbox", "mode": "write" }],
+      "features": ["feature:ordering/submit-order"],
+      "explain": "超时后写入重试任务，外部看到延迟结果。"
+    }
+  ],
+  "views": [
+    { "id": "view:features", "kind": "features" },
+    { "id": "view:feature-chain", "kind": "feature-chain" },
+    { "id": "view:stage", "kind": "stage" },
+    { "id": "view:evidence", "kind": "evidence" }
+  ]
+}

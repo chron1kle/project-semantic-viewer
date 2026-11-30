@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://psil.dev/schema/twin-0.5.json",
+  "title": "PSIL Feature Twin v0.5",
+  "type": "object",
+  "required": [
+    "format", "formatVersion", "project", "features", "scenarios", "stages", "outcomes",
+    "paths", "diagnostics", "coverage", "integrity", "implementationGraph", "runtimeModules"
+  ],
+  "properties": {
+    "format": { "const": "psil-feature-twin" },
+    "formatVersion": { "const": "0.5.0" },
+    "features": { "type": "object" },
+    "scenarios": { "type": "object" },
+    "stages": { "type": "object" },
+    "outcomes": { "type": "object" },
+    "paths": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["declared", "staticAnnotated", "staticSliced", "tested", "runtime", "comparison"],
+        "properties": {
+          "declared": { "type": "array" },
+          "staticAnnotated": { "type": "array" },
+          "staticSliced": { "type": "array" },
+          "tested": { "type": "array" },
+          "runtime": { "type": "array" },
+          "comparison": { "type": "object", "required": ["status", "layers"] }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["featureCoverage", "scenarioCoverage", "stageBindingCoverage", "outcomeEvidenceCoverage", "semanticCompressionRate"]
+    },
+    "integrity": {
+      "type": "object",
+      "required": ["protocolHash", "featureModelHash", "semanticHashes", "artifactHash"]
+    },
+    "implementationGraph": {
+      "type": "object",
+      "required": ["symbols", "calls", "references"]
+    },
+    "runtimeModules": { "type": "object" }
+  }
+}

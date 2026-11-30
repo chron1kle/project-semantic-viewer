@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "psil-semantic-viewer": {
+      "command": "node",
+      "args": [
+        "<项目根>/dist/mcp-service/src/server.mjs",
+        "--stdio"
+      ]
+    }
+  }
+}

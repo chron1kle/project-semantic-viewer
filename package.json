@@ -1,0 +1,10 @@
+{
+  "name": "psil-workspace",
+  "private": true,
+  "version": "0.5.0",
+  "scripts": {
+    "build": "npm --prefix protocol run build && npm --prefix compiler run build && npm --prefix frontend run build && npm --prefix mcp-service run build",
+    "test": "npm --prefix compiler test",
+    "test:mcp": "npm --prefix mcp-service test"
+  }
+}

@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import { compile, compileBundle } from '../src/compiler.mjs';
+import { migrateProtocol } from '../src/migrator.mjs';
+import { read, write, writeRaw } from '../src/util.mjs';
+import { checkProtocol } from '../src/schema.mjs';
+import { query, TOOLS } from '../src/queries.mjs';
+import { buildView, mermaid, renderFeature, renderHtml } from '../src/maps.mjs';
+
+const argv = process.argv.slice(2);
+const cmd = argv[0];
+const positional = argv.slice(1).filter((x) => !x.startsWith('--'));
+const file = positional[0];
+const id = positional[1];
+const option = (name, fallback) => {
+  const at = argv.indexOf(`--${name}`);
+  return at >= 0 ? (argv[at + 1] && !argv[at + 1].startsWith('--') ? argv[at + 1] : true) : fallback;
+};
+
+if (!cmd || cmd === 'help' || cmd === '--help') {
+  console.log(`PSIL v${'0.5.0'} 功能地图 CLI
+  psil compile <project.psil.json|project.bundle.json> [--out twin.json]
+  psil validate <project.psil.json>
+  psil migrate <0.4-project.psil.json> [--out migration-draft.json]
+  psil features|explain|scenarios|scenario|stage|paths|impact|edit-contract|slice|runtime-modules|runtime-module|runtime-contract|diagnostics <twin.json> [id]
+  psil map <twin.json> [view:features|view:feature-chain|view:stage|view:evidence] [feature-or-stage-id] [--format mermaid]
+  psil render <twin.json> [--out feature-map.html]
+  psil mcp <twin.json>
+  工具列表: ${TOOLS.join(', ')}`);
+  process.exit(0);
+}
+
+if (cmd === 'compile') {
+  const input = read(file);
+  const isBundle = input.kind === 'ProjectBundle';
+  const twin = isBundle ? compileBundle(file) : compile(file);
+  const out = option('out', isBundle ? file : 'project-twin.json');
+  if (isBundle) { input.twin = twin; fs.writeFileSync(out, JSON.stringify(input)); } else write(out, twin);
+  const errors = twin.diagnostics.filter((d) => d.severity === 'error').length;
+  console.log(JSON.stringify({ out, formatVersion: twin.formatVersion, coverage: twin.coverage, diagnostics: twin.diagnostics.length, errors, integrity: { protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash } }, null, 2));
+  if (errors) process.exitCode = 1;
+} else if (cmd === 'validate') {
+  const loaded = read(file);
+  const errors = checkProtocol(loaded.kind === 'ProjectBundle' ? loaded.protocol : loaded);
+  console.log(JSON.stringify({ valid: errors.length === 0, errors }, null, 2));
+  if (errors.length) process.exitCode = 1;
+} else if (cmd === 'migrate') {
+  const draft = migrateProtocol(file);
+  const out = option('out', 'migration-draft.json');
+  write(out, draft);
+  console.log(JSON.stringify({ out, status: draft.migration.status, features: draft.features.length, stages: draft.stages.length, requiresHumanReview: draft.migration.requiresHumanReview, unresolved: draft.migration.unresolved }, null, 2));
+} else if (cmd === 'mcp') {
+  process.argv[2] = file;
+  await import('../src/mcp-server.mjs');
+} else {
+  const loaded = read(file);
+  const twin = loaded.kind === 'ProjectBundle' && loaded.twin ? loaded.twin : loaded;
+  const args = { id, stageId: id, scenarioId: id, featureId: id, symbol: id, feature: positional[2] };
+  let output;
+  if (cmd === 'features') output = query(twin, 'list_features', args).data;
+  else if (cmd === 'explain') output = query(twin, 'explain_feature', args).data;
+  else if (cmd === 'scenarios') output = query(twin, 'list_scenarios', args).data;
+  else if (cmd === 'scenario') output = query(twin, 'trace_scenario', args).data;
+  else if (cmd === 'stage') output = query(twin, 'explain_stage', args).data;
+  else if (cmd === 'paths') output = query(twin, 'compare_declared_and_observed_path', args).data;
+  else if (cmd === 'impact') output = query(twin, 'analyze_feature_impact', args).data;
+  else if (cmd === 'edit-contract') output = query(twin, 'get_edit_contract', args).data;
+  else if (cmd === 'slice') output = query(twin, 'get_internal_call_slice', args).data;
+  else if (cmd === 'runtime-modules') output = query(twin, 'list_runtime_modules', args).data;
+  else if (cmd === 'runtime-module') output = query(twin, 'explain_runtime_module', args).data;
+  else if (cmd === 'runtime-contract') output = query(twin, 'get_runtime_module_contract', args).data;
+  else if (cmd === 'diagnostics') output = query(twin, 'get_diagnostics', args).data;
+  else if (cmd === 'map') {
+    const viewId = id || 'view:features';
+    const target = positional[2];
+    const view = buildView(twin, viewId, { feature: target, stage: target, id: viewId });
+    if (option('format', 'json') === 'mermaid') output = viewId === 'view:feature-chain' && target ? renderFeature(twin, target) : mermaid(view);
+    else output = view;
+  } else if (cmd === 'render') {
+    const out = option('out', 'feature-map.html');
+    writeRaw(out, renderHtml(twin));
+    console.log(JSON.stringify({ out, bytes: fs.statSync(out).size }));
+    process.exit(0);
+  } else throw new Error(`unknown command: ${cmd}`);
+  console.log(typeof output === 'string' ? output : JSON.stringify(output, null, 2));
+}

@@ -1,0 +1,139 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { compile } from '../src/compiler.mjs';
+import { migrateProtocol } from '../src/migrator.mjs';
+import { parseAnnotations } from '../src/annotations.mjs';
+import { checkTwin } from '../src/schema.mjs';
+import { comparePath, declaredOrder, detectStageCycles } from '../src/paths.mjs';
+import { validateModel } from '../src/validator.mjs';
+import { query, TOOLS } from '../src/queries.mjs';
+import { buildView, mermaid, renderFeature, renderHtml } from '../src/maps.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let checks = 0;
+const ok = (condition, message) => {
+  checks++;
+  if (!condition) throw new Error(`FAIL ${message}`);
+  console.log(`PASS ${message}`);
+};
+
+const twin = compile(path.join(root, 'example/project.psil.json'));
+
+ok(twin.formatVersion === '0.5.0' && twin.format === 'psil-feature-twin', 'Twin 使用 0.5 Feature-first 格式');
+ok(checkTwin(twin).length === 0, 'Twin 通过 v0.5 JSON Schema 校验');
+ok(Object.keys(twin.features).length === 3, '示例覆盖三个 Feature');
+ok(Object.keys(twin.scenarios).length === 7, '示例覆盖七个 Scenario');
+ok(Object.keys(twin.stages).length === 22 && Object.keys(twin.outcomes).length === 7, 'Stage / Outcome 实体齐备');
+ok(Object.values(twin.stages).every((s) => s.binding?.status === 'resolved'), '每个 Stage 都有 AST 实现绑定');
+ok(twin.coverage.stageBindingCoverage === 1, 'stageBindingCoverage 为 1');
+ok(twin.coverage.featureCoverage === 1 && twin.coverage.scenarioCoverage === 1, 'Feature / Scenario 覆盖率为 1');
+ok(twin.coverage.outcomeEvidenceCoverage > 0 && twin.coverage.outcomeEvidenceCoverage < 1, 'Outcome 证据覆盖率如实反映未测试 Outcome');
+ok(twin.coverage.semanticCompressionRate > 0 && twin.coverage.evidenceScale.resolvedCalls > 0, `主 KPI 改为语义压缩率，调用数降为证据规模 (rate=${twin.coverage.semanticCompressionRate}, resolvedCalls=${twin.coverage.evidenceScale.resolvedCalls}, provider=${twin.build.provider})`);
+ok(twin.build.provider.startsWith('ts-ast@'), `复用 TS 7 AST Provider（${twin.build.provider}）`);
+ok(!twin.diagnostics.some((d) => d.severity === 'error'), '示例没有阻断性诊断');
+const acceptedExit = twin.outcomes['outcome:ordering/order-accepted'].exits.find((e) => e.scenario === 'scenario:ordering/submit-order/success');
+ok(acceptedExit.exitKinds.includes('http-response') && acceptedExit.evidenceIds.length > 0, '出口解析把 HTTP Response 与 AST 证据绑定到 Outcome');
+
+const success = 'scenario:ordering/submit-order/success';
+const successPath = twin.paths[success];
+ok(['declared', 'staticAnnotated', 'staticSliced', 'tested', 'runtime'].every((k) => Array.isArray(successPath[k])), 'paths 区分五层路径');
+ok(successPath.declared.length === 5 && successPath.comparison.status === 'aligned', '成功路径声明 / 注解 / 切片 / 测试 / 运行对齐');
+ok(successPath.comparison.layers.staticSliced.missing.length === 0, 'staticSliced 来自真实入口切片，而非仅注解存在');
+ok(Object.keys(successPath.comparison.layers).every((k) => Array.isArray(successPath.comparison.layers[k].missing) && Array.isArray(successPath.comparison.layers[k].extra) && Array.isArray(successPath.comparison.layers[k].orderChanged)), '逐层输出 missing / extra / orderChanged');
+ok(twin.diagnostics.some((d) => d.code === 'PATH_DIVERGENCE' && ['tested', 'runtime'].includes(d.layer)), '未测试 / 未观察路径产生 PATH_DIVERGENCE');
+ok(twin.evidence.every((e) => !['runtime-observed', 'trace-observed'].includes(e.guarantee) || e.source === 'runtime'), '证据保证等级没有被越级提升');
+ok(twin.integrity.protocolHash?.length === 64 && twin.integrity.featureModelHash?.length === 64, '保留协议 Hash 并新增功能模型 Hash');
+ok(twin.integrity.artifactHash?.length === 64 && Object.keys(twin.integrity.semanticHashes).length === 4, '保留逐文件语义 Hash 与产物 Hash');
+ok(twin.claims.every((c) => ['verified', 'unknown'].includes(c.status)) && twin.claims.some((c) => c.status === 'verified'), 'Claim / Guarantee 纪律保留');
+
+const features = query(twin, 'list_features', {});
+ok(features.twinVersion === '0.5.0' && 'sourceRevision' in features && 'truncated' in features && 'nextCursor' in features, '查询信封保留 0.4 字段');
+ok(features.data.length === 3 && Array.isArray(features.guarantees), 'list_features 是默认功能目录入口');
+ok(query(twin, 'explain_feature', { id: 'feature:ordering/submit-order' }).data.actorDetails.length === 2, 'explain_feature 返回 Actor / Input / Outcome');
+ok(query(twin, 'list_scenarios', { feature: 'feature:billing/import-statement' }).data.length === 2, 'list_scenarios 可按 Feature 过滤');
+ok(query(twin, 'trace_scenario', { id: success }).data.chain.length === 5, 'trace_scenario 按 Stage Chain 遍历');
+ok(query(twin, 'compare_declared_and_observed_path', { id: success }).data.comparison.status === 'aligned', 'compare_declared_and_observed_path 可用');
+ok(query(twin, 'get_feature_input_contract', { id: 'feature:ordering/submit-order' }).data.contract.fields.includes('orderId'), 'get_feature_input_contract 返回输入契约字段');
+ok(query(twin, 'get_feature_outcomes', { id: 'feature:identity/reset-password' }).data.length === 2, 'get_feature_outcomes 返回对外结果');
+const stageId = 'stage:ordering/submit-order/authorize-payment';
+const stageInfo = query(twin, 'get_stage_implementation', { id: stageId }).data;
+ok(stageInfo.binding.symbol?.includes('authorizePayment') && stageInfo.evidence.length > 0, 'get_stage_implementation 返回绑定与证据');
+const impact = query(twin, 'analyze_feature_impact', { symbol: stageInfo.binding.symbol }).data;
+ok(impact.features.includes('feature:ordering/submit-order') && impact.outcomes.includes('outcome:ordering/order-accepted'), 'analyze_feature_impact 沿符号 → Stage → Scenario → Feature → Outcome');
+const edit = query(twin, 'get_edit_contract', { symbol: stageInfo.binding.symbol }).data;
+ok(edit.mustPreserve.some((x) => x.binding) && edit.forbiddenOutcomeChanges.length > 0, 'get_edit_contract 返回必须维持的绑定与禁止改变的 Outcome');
+ok(query(twin, 'get_internal_call_slice', { stageId }).data.edges.length > 0, 'get_internal_call_slice 作为阶段下钻工具');
+ok(TOOLS[0] === 'list_features' && TOOLS.includes('get_internal_call_slice') && !TOOLS.includes('get_call_chain'), 'MCP 工具以 list_features 为入口，调用图仅作下钻');
+
+const featureChain = renderFeature(twin, 'feature:ordering/submit-order');
+ok(featureChain.startsWith('flowchart LR') && featureChain.includes('-.->|failure:PaymentDeclined|'), '地图按 after / 失败映射渲染功能链');
+for (const view of ['view:features', 'view:feature-chain', 'view:stage', 'view:evidence']) {
+  const v = buildView(twin, view, { feature: 'feature:ordering/submit-order', stage: stageId, id: view });
+  ok(v.nodes.length > 0 && v.edges.length > 0, `${view} 有可展示节点与边`);
+}
+ok(mermaid(buildView(twin, 'view:features')).startsWith('flowchart LR'), '视图可输出 Mermaid');
+const html = renderHtml(twin);
+ok(html.includes('功能全景') && html.includes('view:feature-chain') && html.includes('staticSliced') && html.length > 20000, 'HTML 地图首屏为功能目录并含四层视图');
+
+const draft = migrateProtocol(path.join(root, 'example/legacy-project.psil.json'));
+ok(draft.migration.status === 'needs-human-review' && draft.migration.neverAutoApply === true, '旧注释 / Entity 迁移只输出人工确认草案');
+ok(draft.features.length === 2 && draft.stages.length >= 2, '旧 usecase / capability 迁移为 Feature / Stage 草案');
+ok(draft.stages.some((s) => s.binding?.symbol === 'submitOrder'), 'annotationIndex 中的符号进入 Stage 草案');
+ok(draft.migration.requiresHumanReview.includes('outcome.kind') && draft.migration.requiresHumanReview.includes('scenario.trigger'), '迁移器显式要求人工确认 Scenario 与 Outcome');
+
+const source = `/**\n * @psil.stage scenario:ordering/submit-order/success#authorize-payment\n * @psil.scenario scenario:ordering/submit-order/success\n * @psil.implements feature:payment/authorize\n * @psil.symbol authorizePayment\n * @psil.effect external-call resource:payment-provider\n * @psil.failure PaymentDeclined -> outcome:ordering/payment-declined\n */`;
+const parsed = parseAnnotations(source, 'src/order.ts')[0];
+ok(parsed.symbol === 'authorizePayment' && parsed.failures[0].mapsTo === 'outcome:ordering/payment-declined' && parsed.effects[0].includes('resource:payment-provider'), '同时解析 @psil.stage 全套标签');
+const legacy = parseAnnotations('/**\n * @psil.begin usecase:order/Submit kind=usecase category=behavioral\n * @psil.bind primaryImplementation: submitOrder\n * @psil.formal\n * MUST calls authorize\n */', 'src/order.ts')[0];
+ok(legacy.syntax === 'legacy' && legacy.kind === 'usecase' && legacy.formal.some((x) => x.includes('calls authorize')), '兼容 @psil.begin 旧注释');
+
+const negative = {
+  apiVersion: 'psil.dev/v0.5', project: { id: 'project:negative' },
+  actors: [{ id: 'actor:a' }], channels: [{ id: 'channel:c' }], contracts: [{ id: 'contract:i' }],
+  features: [{ id: 'feature:x/y', name: 'X', actors: ['actor:a'], channels: ['channel:c'], input: 'contract:i', scenarios: ['scenario:x/y/a'], outcomes: ['outcome:x/ok', 'outcome:x/unused', 'outcome:x/missing'] }],
+  scenarios: [{ id: 'scenario:x/y/a', name: 'A', feature: 'feature:x/y', trigger: { type: 'http', operation: 'GET /x' }, context: {}, input: 'contract:i',
+    stages: [{ id: 'stage:x/y/a', name: 'A1', effects: ['effect:e'], after: 'stage:x/y/b' }, { id: 'stage:x/y/b', name: 'A2', after: 'stage:x/y/a' }], outcome: 'outcome:x/ok' }],
+  outcomes: [{ id: 'outcome:x/ok', name: 'ok', kind: 'success', externalOutput: { httpStatus: 200 } }, { id: 'outcome:x/unused', name: 'unused', kind: 'failed', externalOutput: {} }],
+  effects: [{ id: 'effect:e' }],
+};
+const negativeDiagnostics = validateModel({ protocol: negative, bindings: [], stages: {}, paths: {}, entrypoints: [] });
+for (const code of ['STAGE_CYCLE', 'OUTCOME_UNREACHABLE', 'EFFECT_UNEVIDENCED', 'BINDING_MISSING', 'REFERENCE_MISSING']) {
+  ok(negativeDiagnostics.some((d) => d.code === code), `行为诊断 ${code} 可触发`);
+}
+ok(detectStageCycles(negative.scenarios[0]).length === 1, 'STAGE_CYCLE 能定位未声明 after 环');
+ok(declaredOrder(negative.scenarios[0]).length === 2, 'declaredOrder 在异常顺序下仍能终止');
+const cmp = comparePath(['a', 'b', 'c'], { staticSliced: ['a', 'c', 'b'] });
+ok(cmp.status === 'diverged' && cmp.layers.staticSliced.orderChanged.includes('b'), '路径比较能指出 orderChanged 位置');
+
+const cli = spawnSync(process.execPath, ['bin/psil.mjs', 'features', 'example/project-twin.json'], { cwd: root, encoding: 'utf8' });
+ok(cli.status === 0 && JSON.parse(cli.stdout).length === 3, 'CLI features 命令可用');
+const mcp = spawnSync(process.execPath, ['bin/psil.mjs', 'mcp', 'example/project-twin.json'], {
+  cwd: root, encoding: 'utf8',
+  input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' })}\n${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' })}\n${JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_features', arguments: {} } })}\n`,
+});
+const mcpLines = mcp.stdout.trim().split('\n').map((x) => JSON.parse(x));
+ok(mcpLines.some((x) => x.result?.serverInfo?.name === 'psil-feature-map'), 'MCP initialize 返回 0.5 服务信息');
+ok(mcpLines.find((x) => x.id === 2)?.result?.tools?.[0]?.name === 'list_features', 'MCP tools/list 以功能工具开头');
+ok(mcpLines.find((x) => x.id === 3)?.result?.content?.[0]?.text.includes('feature:ordering/submit-order'), 'MCP tools/call 返回功能目录');
+
+const rm = twin.runtimeModules['runtime:commerce/PaymentGatewayClient'];
+ok(Object.keys(twin.runtimeModules).length === 3 && rm.symbolIds.length === 1, '运行时模块进入 Twin 并解析到 AST 符号');
+ok(rm.callers.length > 0 && rm.callees.length > 0, '运行时模块聚合调用者与被调用者');
+ok(rm.inputSources.some((x) => x.source.includes('stage:')) && rm.outputConsumers.some((x) => x.consumer), '运行时模块包含输入来源与输出消费者');
+ok(rm.stateLinks.some((x) => x.resource === 'resource:payment-provider'), '运行时模块与外部状态 / 资源联动');
+ok(rm.guarantee === 'symbol-resolved' && rm.evidenceIds.length > 0, '运行时模块继承实现证据与保证等级');
+ok(twin.runtimeModules['runtime:commerce/CheckoutEntry'].conditions.includes('user submits checkout form'), '@psil.module 注释补充触发条件');
+ok(Object.values(twin.runtimeModules).every((m) => !m.diagnostics.some((d) => d.code === 'RUNTIME_MODULE_UNRESOLVED')), '运行时模块没有未解析符号');
+const rmList = query(twin, 'list_runtime_modules', {}).data;
+ok(rmList.length === 3 && rmList[0].guarantee, 'list_runtime_modules 可用');
+const rmTrace = query(twin, 'trace_runtime_module', { id: 'runtime:commerce/PaymentGatewayClient' }).data;
+ok(rmTrace.callers.length > 0 && rmTrace.state.length > 0, 'trace_runtime_module 串联调用者 / 输入 / 输出 / 状态');
+const rmContract = query(twin, 'get_runtime_module_contract', { id: 'runtime:commerce/PaymentGatewayClient' }).data;
+ok(rmContract.contracts[0].fields.includes('errorCode') && rmContract.stateTransitions.length > 0, 'get_runtime_module_contract 返回格式标准与状态契约');
+const rmView = buildView(twin, 'view:runtime', { id: 'view:runtime', module: 'runtime:commerce/PaymentGatewayClient' });
+ok(rmView.nodes.length > 0 && rmView.edges.length > 0, 'view:runtime 可渲染运行时模块关系');
+ok(renderHtml(twin).includes('view:runtime') && renderHtml(twin).includes('支付网关客户端'), 'HTML 地图包含运行时模块视图与数据');
+ok(TOOLS.includes('list_runtime_modules') && TOOLS.includes('get_runtime_module_contract'), 'MCP 工具清单包含运行时模块工具');
+
+console.log(`\nALL PASS · ${checks} checks · PSIL v0.5 Feature-first compiler`);

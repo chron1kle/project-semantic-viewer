@@ -6,6 +6,7 @@ import { read, sha, canonicalHash, diag, glob, walk, slash, stableIds } from './
 import { extractTypeScriptFacts, tsRuntime } from './ts-provider.mjs';
 import { lexicalFacts } from './lexical.mjs';
 import { parseAnnotations, parseModuleAnnotations } from './annotations.mjs';
+import { buildSkeletonFacts, skeletonAnnotationIndex, skeletonEvidence, skeletonEntrypoints, skeletonSlices, SKELETON_EXTRACTOR } from './skeleton.mjs';
 import { declaredOrder, comparePath, pathEvidence } from './paths.mjs';
 import { validateModel, uniqueDiagnostics } from './validator.mjs';
 import { checkTwin } from './schema.mjs';
@@ -409,12 +410,145 @@ function makeCoverage(protocol, stages, bindings, paths, slices) {
   };
 }
 
-export function compile(manifest) {
+function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark }) {
+  const skeletonProtocol = {
+    ...protocol,
+    annotationIndex: [...(protocol.annotationIndex || []), ...skeletonAnnotationIndex(protocol)],
+  };
+  const facts = buildSkeletonFacts(skeletonProtocol);
+  const symbols = facts.symbols;
+  const calls = facts.calls;
+  const symbolIndex = buildSymbolIndex(symbols);
+  const stages = stageIndex(skeletonProtocol);
+  const bindings = resolveBindings(skeletonProtocol, [], symbols, new Map(), stages);
+  for (const b of bindings) {
+    const inf = (skeletonProtocol.interfaces || []).find((x) => (x.stages || []).includes(b.stage));
+    if (inf && b.status === 'resolved') {
+      b.interface = inf.id;
+      b.language = (inf.links || [])[0]?.language || inf.language || 'unknown';
+      b.guarantee = 'declared-interface';
+      b.source = 'interface-skeleton';
+    }
+  }
+  const entrypoints = skeletonEntrypoints(skeletonProtocol, bindings, stages);
+  const slices = skeletonSlices(skeletonProtocol);
+  mark('skeleton-facts');
+
+  const evidence = skeletonEvidence(skeletonProtocol, bindings);
+  const byStage = new Map();
+  for (const ev of evidence) byStage.set(ev.stage, [...(byStage.get(ev.stage) || []), ev]);
+
+  const stageObjects = {};
+  for (const [id, st] of Object.entries(stages)) {
+    const binding = bindings.find((b) => b.stage === id && b.status === 'resolved') || bindings.find((b) => b.stage === id) || null;
+    stageObjects[id] = {
+      ...st, binding, bindings: bindings.filter((b) => b.stage === id), evidence: byStage.get(id) || [],
+      folding: { source: 'interface-skeleton', confidence: 'high', sliceHit: true },
+    };
+  }
+
+  const runtimeModules = buildRuntimeModules({
+    protocol: skeletonProtocol, annotations: [], calls, index: symbolIndex,
+    bindings, stages, evidence, inputs: facts.imports || [],
+  });
+  const paths = makePaths(skeletonProtocol, stages, bindings, slices, entrypoints);
+  mark('skeleton-model');
+
+  const outcomes = {};
+  for (const o of skeletonProtocol.outcomes || []) {
+    const reaching = (skeletonProtocol.scenarios || []).filter((s) => s.outcome === o.id).map((s) => s.id);
+    outcomes[o.id] = { ...o, reachingScenarios: reaching, exits: reaching.map((sid) => ({
+      scenario: sid, kind: o.kind, externalOutput: o.externalOutput,
+      implementationUnit: bindings.find((b) => b.scenario === sid && b.status === 'resolved')?.symbol || null,
+      evidenceIds: evidence.filter((e) => e.scenario === sid).map((e) => e.id),
+      guarantee: 'declared-interface',
+    })) };
+  }
+
+  const diagnostics = uniqueDiagnostics(validateModel({
+    protocol: skeletonProtocol, bindings, stages: stageObjects, paths, entrypoints: entrypoints.scenarios,
+  }));
+  for (const m of Object.values(runtimeModules)) {
+    for (const issue of m.diagnostics) diagnostics.push(diag(issue.code, issue.severity, issue.message, { condition: 'RUNTIME_MODULE', scope: m.id }));
+  }
+
+  const featureModel = {
+    actors: skeletonProtocol.actors || [], channels: skeletonProtocol.channels || [], contracts: skeletonProtocol.contracts || [],
+    features: skeletonProtocol.features || [], scenarios: skeletonProtocol.scenarios || [], outcomes: skeletonProtocol.outcomes || [],
+    resources: skeletonProtocol.resources || [], effects: skeletonProtocol.effects || [],
+    runtimeModules: skeletonProtocol.runtimeModules || [], interfaces: skeletonProtocol.interfaces || [],
+  };
+  const semanticHashes = {};
+  for (const inf of skeletonProtocol.interfaces || []) {
+    semanticHashes[inf.id] = canonicalHash(inf);
+  }
+  const coverage = makeCoverage(skeletonProtocol, stageObjects, bindings, paths, slices);
+  coverage.evidenceScale = {
+    features: Object.keys(skeletonProtocol.features || {}).length,
+    scenarios: (skeletonProtocol.scenarios || []).length,
+    stages: Object.keys(stages).length,
+    outcomes: (skeletonProtocol.outcomes || []).length,
+    interfaces: (skeletonProtocol.interfaces || []).length,
+    symbols: symbols.length,
+    calls: calls.length,
+    facts: facts.facts.length,
+    resolvedCalls: calls.filter((c) => c.targetSymbol).length,
+    trackedFiles: 0,
+  };
+  const claims = Object.values(stages).map((st) => {
+    const b = bindings.find((x) => x.stage === st.id && x.status === 'resolved');
+    return {
+      id: 'claim:' + st.id + ':implementedBy', subject: st.id, predicate: 'implementedBy', object: b?.symbol || null,
+      modality: 'MUST', severity: 'error', verifier: 'declared-interface',
+      status: b ? 'verified' : 'unknown', guarantee: b?.guarantee || null,
+      evidenceIds: (byStage.get(st.id) || []).map((e) => e.id), certainty: b ? 'declared' : 'unknown',
+    };
+  });
+  const twin = {
+    format: 'psil-feature-twin', formatVersion: COMPILER_VERSION,
+    build: {
+      projectId: skeletonProtocol.project?.id || 'project:unknown',
+      sourceRevision: skeletonProtocol.project?.sourceRevision || 'working-tree',
+      compilerVersion: COMPILER_VERSION, generatedAt: new Date().toISOString(),
+      protocol: path.basename(protocolPath), tsconfig: null,
+      mode: 'skeleton', extractor: SKELETON_EXTRACTOR,
+      runtime: { node: process.version, platform: process.platform, arch: process.arch },
+    },
+    project: skeletonProtocol.project || {},
+    features: Object.fromEntries((skeletonProtocol.features || []).map((x) => [x.id, x])),
+    scenarios: Object.fromEntries((skeletonProtocol.scenarios || []).map((x) => [x.id, x])),
+    stages: stageObjects, outcomes,
+    actors: Object.fromEntries((skeletonProtocol.actors || []).map((x) => [x.id, x])),
+    channels: Object.fromEntries((skeletonProtocol.channels || []).map((x) => [x.id, x])),
+    contracts: Object.fromEntries((skeletonProtocol.contracts || []).map((x) => [x.id, x])),
+    resources: Object.fromEntries((skeletonProtocol.resources || []).map((x) => [x.id, x])),
+    effects: Object.fromEntries((skeletonProtocol.effects || []).map((x) => [x.id, x])),
+    entrypoints, paths, diagnostics, coverage,
+    integrity: {
+      protocolHash: canonicalHash(skeletonProtocol),
+      featureModelHash: canonicalHash(featureModel),
+      semanticHashes,
+      interfaceHash: canonicalHash(skeletonProtocol.interfaces || []),
+      artifactHash: null,
+    },
+    implementationGraph: { symbols, calls, references: [], facts: facts.facts },
+    interfaces: Object.fromEntries((skeletonProtocol.interfaces || []).map((x) => [x.id, x])),
+    runtimeModules, bindings, evidence, claims,
+    hierarchy: skeletonProtocol.hierarchy || [], files: {}, views: skeletonProtocol.views || [],
+  };
+  twin.integrity.artifactHash = sha(JSON.stringify({ ...twin, integrity: { ...twin.integrity, artifactHash: null } }));
+  mark('artifact-hash');
+  return twin;
+}
+
+export function compile(manifest, options = {}) {
   const startedAt = Date.now();
   const profile = process.env.PSIL_PROFILE === '1';
   const mark = (name) => { if (profile) console.error('[psil-profile] ' + name + ' +' + (Date.now() - startedAt) + 'ms'); };
   const protocolPath = path.resolve(manifest);
   const protocol = read(protocolPath);
+  const skeletonMode = (protocol.interfaces || []).length > 0 && !options.verifySource;
+  if (skeletonMode) return compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark });
   const base = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
   const tracked = protocol.project?.trackedGlobs || [];
   const files = tracked.length ? discover(base, tracked, protocol.project?.excludedGlobs || []) : ownedFiles(protocol).filter((f) => fs.existsSync(path.join(base, f)));
@@ -636,7 +770,7 @@ export function compile(manifest) {
   return twin;
 }
 
-export function compileBundle(bundlePath) {
+export function compileBundle(bundlePath, options = {}) {
   const bundlePathResolved = path.resolve(bundlePath);
   const bundle = read(bundlePathResolved);
   const protocol = bundle.protocol || bundle;
@@ -649,7 +783,7 @@ export function compileBundle(bundlePath) {
     fs.writeFileSync(tsconfigPath, JSON.stringify(sourceTsconfig, null, 2));
     const tempProtocol = { ...protocol, project: { ...(protocol.project || {}), root: '.', tsconfig: path.basename(tsconfigPath) } };
     fs.writeFileSync(protocolPath, JSON.stringify(tempProtocol));
-    const twin = compile(protocolPath);
+    const twin = compile(protocolPath, options);
     twin.build.protocol = path.basename(bundlePathResolved);
     twin.build.compilerConfigHash = canonicalHash(bundle.compilerConfig || {});
     twin.integrity.protocolHash = canonicalHash(protocol);

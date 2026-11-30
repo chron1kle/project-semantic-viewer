@@ -19,7 +19,7 @@ const option = (name, fallback) => {
 
 if (!cmd || cmd === 'help' || cmd === '--help') {
   console.log(`PSIL v${'0.5.0'} 功能地图 CLI
-  psil compile <project.psil.json|project.bundle.json> [--out twin.json]
+  psil compile <project.psil.json|project.bundle.json> [--out twin.json] [--verify-source]
   psil validate <project.psil.json>
   psil migrate <0.4-project.psil.json> [--out migration-draft.json]
   psil features|explain|scenarios|scenario|stage|paths|impact|edit-contract|slice|runtime-modules|runtime-module|runtime-contract|diagnostics <twin.json> [id]
@@ -33,11 +33,12 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
 if (cmd === 'compile') {
   const input = read(file);
   const isBundle = input.kind === 'ProjectBundle';
-  const twin = isBundle ? compileBundle(file) : compile(file);
+  const verifySource = argv.includes('--verify-source');
+  const twin = isBundle ? compileBundle(file, { verifySource }) : compile(file, { verifySource });
   const out = option('out', isBundle ? file : 'project-twin.json');
   if (isBundle) { input.twin = twin; fs.writeFileSync(out, JSON.stringify(input)); } else write(out, twin);
   const errors = twin.diagnostics.filter((d) => d.severity === 'error').length;
-  console.log(JSON.stringify({ out, formatVersion: twin.formatVersion, coverage: twin.coverage, diagnostics: twin.diagnostics.length, errors, integrity: { protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash } }, null, 2));
+  console.log(JSON.stringify({ out, formatVersion: twin.formatVersion, mode: twin.build?.mode || 'ast', coverage: twin.coverage, diagnostics: twin.diagnostics.length, errors, integrity: { protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash } }, null, 2));
   if (errors) process.exitCode = 1;
 } else if (cmd === 'validate') {
   const loaded = read(file);

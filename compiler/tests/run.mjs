@@ -136,4 +136,15 @@ ok(rmView.nodes.length > 0 && rmView.edges.length > 0, 'view:runtime 可渲染�
 ok(renderHtml(twin).includes('view:runtime') && renderHtml(twin).includes('支付网关客户端'), 'HTML 地图包含运行时模块视图与数据');
 ok(TOOLS.includes('list_runtime_modules') && TOOLS.includes('get_runtime_module_contract'), 'MCP 工具清单包含运行时模块工具');
 
+const skeletonTwin = compile(path.join(root, 'example/skeleton-project.psil.json'));
+ok(skeletonTwin.build.mode === 'skeleton' && skeletonTwin.build.extractor === 'interface-skeleton@0.5', '骨架模式从接口声明编译，不依赖源码');
+ok(Object.keys(skeletonTwin.interfaces || {}).length === 3, '骨架协议包含三个多语言接口');
+ok(skeletonTwin.bindings.every((b) => b.guarantee === 'declared-interface' && b.source === 'interface-skeleton'), '骨架绑定使用声明保证，不伪造 AST 保证');
+ok(skeletonTwin.evidence.every((e) => e.kind === 'interface-declaration' && e.guarantee === 'declared-interface'), '骨架证据来自接口声明');
+ok(skeletonTwin.implementationGraph.symbols.some((s) => s.language === 'python') && skeletonTwin.implementationGraph.symbols.some((s) => s.language === 'go'), '骨架支持 Python / Go 跨语言链接');
+ok(skeletonTwin.implementationGraph.symbols.every((s) => s.skeleton === true) && skeletonTwin.implementationGraph.facts.length < 10, '骨架模式不生成海量 AST 事实');
+ok(!skeletonTwin.diagnostics.some((d) => d.severity === 'error') && checkTwin(skeletonTwin).length === 0, '骨架产物无阻断性诊断且通过 Schema');
+const skeletonCli = spawnSync(process.execPath, [path.join(root, 'bin/psil.mjs'), 'compile', path.join(root, 'example/skeleton-project.psil.json')], { encoding: 'utf8' });
+ok(!skeletonCli.status && skeletonCli.stdout.includes('"mode": "skeleton"'), 'CLI 默认走骨架模式并输出 mode');
+
 console.log(`\nALL PASS · ${checks} checks · PSIL v0.5 Feature-first compiler`);

@@ -1,0 +1,73 @@
+{
+  "apiVersion": "psil.dev/v0.5",
+  "kind": "ProjectProtocol",
+  "project": {
+    "id": "project:skeleton-demo",
+    "name": "骨架模式演示（多语言）",
+    "root": ".",
+    "trackedGlobs": [],
+    "excludedGlobs": []
+  },
+  "actors": [{ "id": "actor:user", "name": "用户" }],
+  "channels": [{ "id": "channel:cli", "name": "命令行" }],
+  "contracts": [
+    { "id": "contract:demo/Request@1", "name": "请求", "kind": "input", "fields": ["id"] },
+    { "id": "contract:demo/Result@1", "name": "结果", "kind": "output", "fields": ["ok"] }
+  ],
+  "resources": [{ "id": "resource:demo/State", "name": "状态" }],
+  "effects": [],
+  "features": [{
+    "id": "feature:demo/submit",
+    "name": "提交请求",
+    "actors": ["actor:user"],
+    "channels": ["channel:cli"],
+    "input": "contract:demo/Request@1",
+    "scenarios": ["scenario:demo/submit/success"],
+    "outcomes": ["outcome:demo/submit/ok"]
+  }],
+  "scenarios": [{
+    "id": "scenario:demo/submit/success",
+    "name": "成功提交",
+    "feature": "feature:demo/submit",
+    "trigger": { "type": "cli", "operation": "submit", "entry": { "file": "src/cli.ts", "symbol": "main" } },
+    "context": {},
+    "input": "contract:demo/Request@1",
+    "stages": [
+      { "id": "stage:demo/submit/parse", "name": "解析" },
+      { "id": "stage:demo/submit/validate", "name": "校验", "after": "stage:demo/submit/parse", "reads": ["resource:demo/State"] },
+      { "id": "stage:demo/submit/dispatch", "name": "分发", "after": "stage:demo/submit/validate" }
+    ],
+    "outcome": "outcome:demo/submit/ok"
+  }],
+  "outcomes": [{ "id": "outcome:demo/submit/ok", "name": "已提交", "kind": "success", "externalOutput": { "ok": true } }],
+  "interfaces": [
+    {
+      "id": "if:demo/Parser@1",
+      "name": "解析器接口",
+      "language": "typescript",
+      "links": [{ "file": "src/cli.ts", "symbol": "main", "kind": "function", "language": "typescript" }],
+      "input": "contract:demo/Request@1",
+      "output": "contract:demo/Result@1",
+      "stages": ["stage:demo/submit/parse"]
+    },
+    {
+      "id": "if:demo/Validator@1",
+      "name": "校验器接口",
+      "language": "python",
+      "links": [{ "file": "app/validators.py", "symbol": "validate_request", "kind": "function", "selector": "module.function", "language": "python" }],
+      "reads": ["resource:demo/State"],
+      "stages": ["stage:demo/submit/validate"]
+    },
+    {
+      "id": "if:demo/Dispatcher@1",
+      "name": "分发器接口",
+      "language": "go",
+      "links": [{ "file": "internal/dispatch.go", "symbol": "Dispatcher.Send", "kind": "method", "selector": "type.method", "language": "go" }],
+      "stages": ["stage:demo/submit/dispatch"],
+      "calls": [{ "from": "if:demo/Dispatcher@1", "to": "if:demo/Validator@1", "name": "validate_request" }]
+    }
+  ],
+  "annotationIndex": [],
+  "runtimeModules": [],
+  "views": []
+}

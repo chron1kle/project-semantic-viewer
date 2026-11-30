@@ -9,7 +9,7 @@ Feature-first 项目行为地图编译器：用 0.5 功能模型接管 0.4 证�
 - `bin/psil.mjs`：CLI。
 - `scripts/`：构建脚本。
 - `tests/`：示例项目验收。
-- `example/`：三个 Feature 的回归样例。
+- `example/`：三个 Feature 的回归样例，以及多语言骨架样例 `skeleton-project.psil.json`。
 
 ## 常用命令
 
@@ -17,6 +17,7 @@ Feature-first 项目行为地图编译器：用 0.5 功能模型接管 0.4 证�
 cd compiler
 npm test
 npm run compile
+node bin/psil.mjs compile example/skeleton-project.psil.json   # 骨架模式（不读源码）
 npm run build           # 复制到 ../dist/compiler/
 ```
 

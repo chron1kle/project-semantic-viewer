@@ -77,6 +77,7 @@
       }
     },
     "annotationIndex": { "type": "array", "items": { "type": "object", "required": ["stage", "file", "symbol"] } },
+    "interfaces": { "type": "array", "items": { "$ref": "#/definitions/interface" } },
     "runtimeModules": { "type": "array", "items": { "$ref": "#/definitions/runtimeModule" } },
     "views": { "type": "array", "items": { "type": "object" } }
   },
@@ -113,6 +114,47 @@
             }
           }
         }
+      }
+    },
+    "interface": {
+      "type": "object",
+      "required": ["id", "name", "links"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^if:" },
+        "name": { "type": "string" },
+        "language": { "type": "string" },
+        "kind": { "type": "string" },
+        "links": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["file", "symbol"],
+            "properties": {
+              "id": { "type": "string" },
+              "file": { "type": "string" },
+              "symbol": { "type": "string" },
+              "kind": { "type": "string" },
+              "language": { "type": "string" },
+              "selector": { "type": "string" },
+              "line": { "type": "number" },
+              "endLine": { "type": "number" },
+              "signatureHash": { "type": "string" },
+              "exported": { "type": "boolean" }
+            }
+          }
+        },
+        "input": { "type": "string" },
+        "output": { "type": "string" },
+        "reads": { "type": "array", "items": { "type": "string" } },
+        "writes": { "type": "array", "items": { "type": "string" } },
+        "effects": { "type": "array", "items": { "type": "string" } },
+        "failures": { "type": "array", "items": { "type": "object" } },
+        "stages": { "type": "array", "items": { "type": "string" } },
+        "modules": { "type": "array", "items": { "type": "string" } },
+        "calls": { "type": "array", "items": { "type": "object", "required": ["from", "to"] } },
+        "annotations": { "type": "object" },
+        "explain": { "type": "string" }
       }
     },
     "runtimeModule": {

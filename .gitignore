@@ -13,6 +13,7 @@ demo.bundle.json
 .test-out.txt
 compiler/.tmp/
 compiler/example/migration-draft.json
+project-twin.json
 *.log
 .psil-bundle-*
 

@@ -10,6 +10,7 @@ const TOPICS = {
   bundle: path.join(DOCS_DIR, 'BUNDLE-GUIDE.md'),
   annotations: path.join(DOCS_DIR, 'ANNOTATION-COOKBOOK.md'),
   operations: path.join(DOCS_DIR, 'OPERATIONS.md'),
+  testing: fs.existsSync(path.join(ROOT, 'testing', 'GUIDE.md')) ? path.join(ROOT, 'testing', 'GUIDE.md') : path.join(path.dirname(ROOT), 'testing', 'GUIDE.md'),
   protocol: path.join(PROTOCOL_DIR, 'PSIL-Feature-Protocol-0.5.md'),
   'stage-annotations': path.join(PROTOCOL_DIR, 'PSIL-Stage-Annotations-0.5.md'),
   'runtime-modules': path.join(PROTOCOL_DIR, 'PSIL-Runtime-Modules-0.5.md'),

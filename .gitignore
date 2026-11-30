@@ -25,9 +25,6 @@ claude-code-cli/
 # design and delivery documents (root docs only)
 /docs/
 
-# deprecated subproject (decision recorded elsewhere)
-/testing/
-
 # OS / editor
 .DS_Store
 Thumbs.db

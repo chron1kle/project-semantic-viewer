@@ -410,7 +410,7 @@ function makeCoverage(protocol, stages, bindings, paths, slices) {
   };
 }
 
-function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, verification = null }) {
+function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport = null }) {
   const skeletonProtocol = {
     ...protocol,
     annotationIndex: [...(protocol.annotationIndex || []), ...skeletonAnnotationIndex(protocol)],
@@ -421,13 +421,13 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   const symbolIndex = buildSymbolIndex(symbols);
   const stages = stageIndex(skeletonProtocol);
   const bindings = resolveBindings(skeletonProtocol, [], symbols, new Map(), stages);
-  const verificationByInterface = new Map();
-  for (const r of verification?.results || []) {
-    if (!verificationByInterface.has(r.interface)) verificationByInterface.set(r.interface, []);
-    verificationByInterface.get(r.interface).push(r);
+  const testByInterface = new Map();
+  for (const r of testReport?.results || []) {
+    if (!testByInterface.has(r.interface)) testByInterface.set(r.interface, []);
+    testByInterface.get(r.interface).push(r);
   }
   const allPassed = (id) => {
-    const rows = verificationByInterface.get(id);
+    const rows = testByInterface.get(id);
     return rows && rows.length > 0 && rows.every((r) => r.status === 'passed');
   };
   for (const b of bindings) {
@@ -435,8 +435,8 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
     if (inf && b.status === 'resolved') {
       b.interface = inf.id;
       b.language = (inf.links || [])[0]?.language || inf.language || 'unknown';
-      b.guarantee = allPassed(inf.id) ? 'verified-adapter' : 'declared-interface';
-      b.source = allPassed(inf.id) ? 'probe-verification' : 'interface-skeleton';
+      b.guarantee = allPassed(inf.id) ? 'verified-by-test' : 'declared-interface';
+      b.source = allPassed(inf.id) ? 'test-case' : 'interface-skeleton';
     }
   }
   const entrypoints = skeletonEntrypoints(skeletonProtocol, bindings, stages);
@@ -444,13 +444,13 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   mark('skeleton-facts');
 
   const evidence = skeletonEvidence(skeletonProtocol, bindings);
-  if (verification) {
+  if (testReport) {
     for (const ev of evidence) {
-      const rows = verificationByInterface.get(ev.interface) || [];
-      ev.verification = rows.map((r) => ({ status: r.status, fixture: r.fixture, error: r.error || null }));
+      const rows = testByInterface.get(ev.interface) || [];
+      ev.testCase = rows.map((r) => ({ status: r.status, testRef: r.testRef || null, error: r.error || null }));
       if (rows.length && rows.every((r) => r.status === 'passed')) {
-        ev.guarantee = 'verified-adapter';
-        ev.source = 'probe-verification';
+        ev.guarantee = 'verified-by-test';
+        ev.source = 'test-case';
         ev.level = 'E2';
       }
     }
@@ -556,7 +556,7 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
     runtimeModules, bindings, evidence, claims,
     hierarchy: skeletonProtocol.hierarchy || [], files: {}, views: skeletonProtocol.views || [],
   };
-  twin.verification = verification ? { summary: verification.summary, verifiedAt: verification.verifiedAt } : null;
+  twin.testReport = testReport ? { summary: testReport.summary, generatedAt: testReport.generatedAt } : null;
   twin.integrity.artifactHash = sha(JSON.stringify({ ...twin, integrity: { ...twin.integrity, artifactHash: null } }));
   mark('artifact-hash');
   return twin;
@@ -569,8 +569,8 @@ export function compile(manifest, options = {}) {
   const protocolPath = path.resolve(manifest);
   const protocol = read(protocolPath);
   const skeletonMode = (protocol.interfaces || []).length > 0;
-  const verification = options.verification || (protocol.kind === 'ProjectBundle' ? protocol.verification : null) || null;
-  if (skeletonMode) return compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, verification });
+  const testReport = options.testReport || (protocol.kind === 'ProjectBundle' ? protocol.testReport : null) || null;
+  if (skeletonMode) return compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport });
   const base = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
   const tracked = protocol.project?.trackedGlobs || [];
   const files = tracked.length ? discover(base, tracked, protocol.project?.excludedGlobs || []) : ownedFiles(protocol).filter((f) => fs.existsSync(path.join(base, f)));
@@ -805,7 +805,7 @@ export function compileBundle(bundlePath, options = {}) {
     fs.writeFileSync(tsconfigPath, JSON.stringify(sourceTsconfig, null, 2));
     const tempProtocol = { ...protocol, project: { ...(protocol.project || {}), root: '.', tsconfig: path.basename(tsconfigPath) } };
     fs.writeFileSync(protocolPath, JSON.stringify(tempProtocol));
-    const twin = compile(protocolPath, { ...options, verification: bundle.verification || null });
+    const twin = compile(protocolPath, { ...options, testReport: bundle.testReport || null });
     twin.build.protocol = path.basename(bundlePathResolved);
     twin.build.compilerConfigHash = canonicalHash(bundle.compilerConfig || {});
     twin.integrity.protocolHash = canonicalHash(protocol);

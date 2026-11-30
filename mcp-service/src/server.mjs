@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readDoc, listDocs } from './docs.mjs';
-import { inspectProject, scaffoldBundle, compileBundleTool, syncProjectBundle } from './bundle-tools.mjs';
+import { inspectProject, scaffoldBundle, compileBundleTool, syncProjectBundle, verifyBundleTool, fullBundleTool } from './bundle-tools.mjs';
 import { mountBundle, queryBundle, unmountBundle, listSessions, OPERATIONS } from './runtime-tools.mjs';
 
 const MOUNT_WARNING = 'IMPORTANT: 挂载后 Bundle 会一直常驻运行时，直到调用方显式调用 unmount_bundle。不再使用时必须主动解除挂载（可传 all=true 卸载全部），不要依赖自动清理。';
@@ -21,12 +21,12 @@ const tools = [
   },
   {
     name: 'get_guidance',
-    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / protocol / stage-annotations / runtime-modules / diagnostics / artifact / schema / twin-schema / all。',
+    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / interfaces / diagnostics / artifact / schema / twin-schema / all。',
     inputSchema: {
       type: 'object',
       required: ['topic'],
       properties: {
-        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'protocol', 'stage-annotations', 'runtime-modules', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
+        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'interfaces', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
       },
     },
     handler: async (a) => readDoc(a.topic),
@@ -71,6 +71,30 @@ const tools = [
       },
     },
     handler: async (a) => await syncProjectBundle(a),
+  },
+  {
+    name: 'verify_bundle',
+    description: '模式二：只执行目标项目 psil-tests 中的测试案例（由 testing 工作流生成与维护），把 testReport 写回 Bundle。不编译。',
+    inputSchema: {
+      type: 'object', required: ['bundlePath'],
+      properties: {
+        bundlePath: { type: 'string' },
+        projectRoot: { type: 'string', description: '目标项目根目录，默认 Bundle 所在目录' },
+      },
+    },
+    handler: async (a) => await verifyBundleTool(a),
+  },
+  {
+    name: 'full_bundle',
+    description: '模式三：先执行测试案例验证，再编译骨架为 Twin。测试失败不阻断编译，但 testReport 如实记录。',
+    inputSchema: {
+      type: 'object', required: ['bundlePath'],
+      properties: {
+        bundlePath: { type: 'string' },
+        projectRoot: { type: 'string' },
+      },
+    },
+    handler: async (a) => await fullBundleTool(a),
   },
   {
     name: 'mount_bundle',

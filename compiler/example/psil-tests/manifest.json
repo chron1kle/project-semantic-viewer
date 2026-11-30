@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "if:v/Add@1",
+      "file": "psil-tests/add.test.mjs",
+      "runner": "node",
+      "language": "javascript",
+      "input": {
+        "a": 2,
+        "b": 3
+      }
+    }
+  ]
+}

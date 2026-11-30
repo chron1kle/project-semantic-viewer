@@ -4,6 +4,23 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, readDoc } from './docs.mjs';
 
 const COMPILER_SRC = path.join(ROOT, 'compiler', 'src');
+const TESTING_SRC = path.join(ROOT, 'testing', 'scripts');
+
+async function loadTesting() {
+  return await import(pathToFileURL(path.join(TESTING_SRC, 'run.mjs')).href);
+}
+
+export async function verifyBundleTool({ bundlePath, projectRoot }) {
+  const testing = await loadTesting();
+  const { report } = testing.runTests({ bundlePath, projectRoot });
+  return { status: 'verified', bundlePath: path.resolve(bundlePath), summary: report.summary, testReport: report };
+}
+
+export async function fullBundleTool({ bundlePath, projectRoot }) {
+  const verified = await verifyBundleTool({ bundlePath, projectRoot });
+  const compiled = await compileBundleTool({ bundlePath });
+  return { status: 'full', bundlePath: compiled.bundlePath, verify: verified.summary, compile: { mode: compiled.mode || 'skeleton', errors: compiled.diagnostics?.errors ?? 0, coverage: compiled.coverage } };
+}
 
 async function loadCompiler() {
   const [compiler, util, schema] = await Promise.all([

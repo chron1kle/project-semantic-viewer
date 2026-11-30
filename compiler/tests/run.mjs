@@ -148,17 +148,18 @@ ok(!skeletonTwin.diagnostics.some((d) => d.severity === 'error') && checkTwin(sk
 const skeletonCli = spawnSync(process.execPath, [path.join(root, 'bin/psil.mjs'), 'compile', path.join(root, 'example/skeleton-project.psil.json')], { encoding: 'utf8' });
 ok(!skeletonCli.status && skeletonCli.stdout.includes('"mode": "skeleton"'), 'CLI 默认走骨架模式并输出 mode');
 
-const verifyFixturePath = path.join(root, 'example/verify-fixture.bundle.json');
-const verifyFixture = JSON.parse(fs.readFileSync(verifyFixturePath, 'utf8'));
-delete verifyFixture.verification;
-delete verifyFixture.twin;
-fs.writeFileSync(verifyFixturePath, JSON.stringify(verifyFixture, null, 2) + String.fromCharCode(10));
-const verifyCli = spawnSync(process.execPath, [path.join(root, 'bin/psil.mjs'), 'verify', path.join(root, 'example/verify-fixture.bundle.json'), '--root', path.join(root, 'example/verify-fixtures')], { encoding: 'utf8' });
-ok(!verifyCli.status && verifyCli.stdout.includes('"passed": 2'), 'verify 命令调用 TS / Python Adapter 验证真实函数');
-const verifiedBundle = JSON.parse(fs.readFileSync(path.join(root, 'example/verify-fixture.bundle.json'), 'utf8'));
-ok(verifiedBundle.verification.summary.passed === 2 && verifiedBundle.verification.summary.failed === 0, '验证报告写入 Bundle 且无失败');
-const verifiedTwin = compile(path.join(root, 'example/verify-fixture.bundle.json'));
-ok(verifiedTwin.evidence.every((e) => e.guarantee === 'verified-adapter'), '编译阶段消费验证报告并升级证据等级');
-ok(verifiedTwin.bindings.every((b) => b.guarantee === 'verified-adapter'), '骨架绑定等级由验证报告决定');
+const testingBundlePath = path.join(root, 'example/testing-case.bundle.json');
+const testingBundle = JSON.parse(fs.readFileSync(testingBundlePath, 'utf8'));
+delete testingBundle.testReport;
+delete testingBundle.twin;
+fs.writeFileSync(testingBundlePath, JSON.stringify(testingBundle, null, 2) + String.fromCharCode(10));
+const verifyCli = spawnSync(process.execPath, [path.join(root, 'bin/psil.mjs'), 'verify', testingBundlePath], { encoding: 'utf8' });
+ok(!verifyCli.status && verifyCli.stdout.includes('"passed": 1'), 'verify 执行独立测试案例');
+const testedBundle = JSON.parse(fs.readFileSync(testingBundlePath, 'utf8'));
+ok(testedBundle.testReport.summary.passed === 1 && testedBundle.testReport.summary.failed === 0, 'testReport 写入 Bundle 且无失败');
+ok(!testedBundle.verification, '旧 verification 机制已彻底移除');
+const testedTwin = compile(testingBundlePath);
+ok(testedTwin.evidence.every((e) => e.guarantee === 'verified-by-test'), '编译消费 testReport 并升级证据为 verified-by-test');
+ok(testedTwin.bindings.every((b) => b.guarantee === 'verified-by-test'), '骨架绑定等级由测试案例决定');
 
 console.log(`\nALL PASS · ${checks} checks · PSIL v0.5 Feature-first compiler`);

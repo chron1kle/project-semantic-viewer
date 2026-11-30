@@ -43,6 +43,6 @@
     },
     "runtimeModules": { "type": "object" },
     "interfaces": { "type": "object" },
-    "verification": { "type": ["object", "null"] }
+    "testReport": { "type": ["object", "null"] }
   }
 }

@@ -70,7 +70,7 @@ ok(init.result?.capabilities?.tools !== undefined, 'initialize 声明 tools 能�
 
 const list = await call('tools/list');
 const toolNames = (list.result?.tools || []).map((t) => t.name);
-for (const name of ['inspect_project', 'get_guidance', 'scaffold_bundle', 'compile_bundle', 'sync_project_bundle', 'mount_bundle', 'query_bundle', 'unmount_bundle', 'list_sessions']) {
+for (const name of ['inspect_project', 'get_guidance', 'scaffold_bundle', 'compile_bundle', 'verify_bundle', 'full_bundle', 'sync_project_bundle', 'mount_bundle', 'query_bundle', 'unmount_bundle', 'list_sessions']) {
   ok(toolNames.includes(name), 'tools/list 包含 ' + name);
 }
 const mountTool = (list.result?.tools || []).find((t) => t.name === 'mount_bundle');
@@ -78,6 +78,8 @@ ok(mountTool?.description.includes('unmount_bundle'), 'mount_bundle schema 明�
 const queryTool = (list.result?.tools || []).find((t) => t.name === 'query_bundle');
 ok(queryTool?.inputSchema?.properties?.operation?.enum?.includes('runtime_modules'), 'query_bundle schema 列出 operation 枚举');
 
+const testingGuide = await tool('get_guidance', { topic: 'testing' });
+ok(!testingGuide.isError && testingGuide.data.content.includes('psil-tests'), 'get_guidance 返回 testing 工作流引导');
 const guidance = await tool('get_guidance', { topic: 'onboarding' });
 ok(!guidance.isError && guidance.data.content.includes('inspect_project'), 'get_guidance 返回适配引导全文');
 const guideIndex = await tool('get_guidance', { topic: 'all' });

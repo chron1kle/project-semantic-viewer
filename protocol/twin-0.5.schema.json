@@ -42,6 +42,7 @@
       "required": ["symbols", "calls", "references"]
     },
     "runtimeModules": { "type": "object" },
-    "interfaces": { "type": "object" }
+    "interfaces": { "type": "object" },
+    "verification": { "type": ["object", "null"] }
   }
 }

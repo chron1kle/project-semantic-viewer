@@ -78,6 +78,7 @@
     },
     "annotationIndex": { "type": "array", "items": { "type": "object", "required": ["stage", "file", "symbol"] } },
     "interfaces": { "type": "array", "items": { "$ref": "#/definitions/interface" } },
+    "verification": { "type": "object" },
     "runtimeModules": { "type": "array", "items": { "$ref": "#/definitions/runtimeModule" } },
     "views": { "type": "array", "items": { "type": "object" } }
   },
@@ -154,6 +155,27 @@
         "modules": { "type": "array", "items": { "type": "string" } },
         "calls": { "type": "array", "items": { "type": "object", "required": ["from", "to"] } },
         "annotations": { "type": "object" },
+        "verification": {
+          "type": "object",
+          "properties": {
+            "adapter": { "type": "string" },
+            "match": { "type": "string", "enum": ["deep", "subset", "contains"] },
+            "fixtures": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["input", "expect"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "input": {},
+                  "context": { "type": "object" },
+                  "expect": {},
+                  "match": { "type": "string", "enum": ["deep", "subset", "contains"] }
+                }
+              }
+            }
+          }
+        },
         "explain": { "type": "string" }
       }
     },

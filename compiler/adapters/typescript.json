@@ -1,0 +1,15 @@
+{
+  "id": "builtin.typescript",
+  "languages": [
+    "typescript",
+    "ts",
+    "tsx"
+  ],
+  "runtime": "node",
+  "entry": "typescript.mjs",
+  "protocol": "psil-probe/0.1",
+  "capabilities": [
+    "locate",
+    "invoke"
+  ]
+}

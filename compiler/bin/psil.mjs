@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import { compile, compileBundle } from '../src/compiler.mjs';
+import { verifySkeleton, writeVerification, listAdapters } from '../src/verify.mjs';
 import { migrateProtocol } from '../src/migrator.mjs';
 import { read, write, writeRaw } from '../src/util.mjs';
 import { checkProtocol } from '../src/schema.mjs';
@@ -19,7 +20,9 @@ const option = (name, fallback) => {
 
 if (!cmd || cmd === 'help' || cmd === '--help') {
   console.log(`PSIL v${'0.5.0'} 功能地图 CLI
-  psil compile <project.psil.json|project.bundle.json> [--out twin.json] [--verify-source]
+  psil compile <project.psil.json|project.bundle.json> [--out twin.json]
+  psil verify <project.bundle.json> [--root <projectDir>] [--out <bundle>]
+  psil adapters                          # 列出 adapter 明确支持的语言
   psil validate <project.psil.json>
   psil migrate <0.4-project.psil.json> [--out migration-draft.json]
   psil features|explain|scenarios|scenario|stage|paths|impact|edit-contract|slice|runtime-modules|runtime-module|runtime-contract|diagnostics <twin.json> [id]
@@ -30,7 +33,15 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
   process.exit(0);
 }
 
-if (cmd === 'compile') {
+if (cmd === 'adapters') {
+  console.log(JSON.stringify(listAdapters(), null, 2));
+} else if (cmd === 'verify') {
+  const target = file;
+  const { bundle, report } = verifySkeleton({ bundlePath: target, projectRoot: option('root', undefined), timeoutMs: Number(option('timeout', 30000)) });
+  const out = option('out', target);
+  writeVerification(out, report);
+  console.log(JSON.stringify({ out, protocol: report.protocol, summary: report.summary }, null, 2));
+} else if (cmd === 'compile') {
   const input = read(file);
   const isBundle = input.kind === 'ProjectBundle';
   const verifySource = argv.includes('--verify-source');

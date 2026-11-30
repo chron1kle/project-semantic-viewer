@@ -10,6 +10,7 @@
 - `PSIL-Stage-Annotations-0.5.md`：`@psil.stage` 与旧 `@psil.begin` 兼容语法。
 - `PSIL-Runtime-Modules-0.5.md`：运行时模块协议与 `@psil.module` 语法。
 - `PSIL-Interface-Skeleton-0.5.md`：接口骨架协议，多语言支持与不读源码编译。
+- `PSIL-Skeleton-Verification-0.5.md`：骨架链接的 Probe Adapter 验证协议与夹具规范。
 - `PSIL-Diagnostics-0.5.md`：行为与运行时诊断码。
 - `PSIL-Artifact-0.5.md`：Twin 产物结构、五层路径、完整性与 KPI。
 

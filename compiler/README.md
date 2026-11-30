@@ -18,6 +18,8 @@ cd compiler
 npm test
 npm run compile
 node bin/psil.mjs compile example/skeleton-project.psil.json   # 骨架模式（不读源码）
+node bin/psil.mjs adapters                                       # 查看支持语言
+node bin/psil.mjs verify example/verify-fixture.bundle.json --root example/verify-fixtures
 npm run build           # 复制到 ../dist/compiler/
 ```
 

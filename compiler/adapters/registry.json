@@ -1,0 +1,10 @@
+{
+  "protocol": "psil-probe/0.1",
+  "description": "Probe adapters are language plugins. Each adapter declares supported languages in its manifest.",
+  "adapters": [
+    "typescript.json",
+    "javascript.json",
+    "python.json"
+  ],
+  "unsupportedMessage": "No adapter declares support for this language. Add an adapter manifest with languages: [...] and a probe executable implementing psil-probe/0.1."
+}

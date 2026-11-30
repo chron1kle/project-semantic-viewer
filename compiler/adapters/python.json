@@ -1,0 +1,14 @@
+{
+  "id": "builtin.python",
+  "languages": [
+    "python",
+    "py"
+  ],
+  "runtime": "python",
+  "entry": "python.py",
+  "protocol": "psil-probe/0.1",
+  "capabilities": [
+    "locate",
+    "invoke"
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "apiVersion": "psil.dev/v0.5",
+  "kind": "ProjectProtocol",
+  "project": {
+    "id": "project:verify-fixture",
+    "root": ".",
+    "trackedGlobs": [],
+    "excludedGlobs": []
+  },
+  "actors": [
+    {
+      "id": "actor:u",
+      "name": "用户"
+    }
+  ],
+  "channels": [
+    {
+      "id": "channel:cli",
+      "name": "命令行"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "contract:v/In@1",
+      "name": "输入",
+      "kind": "input",
+      "fields": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "contract:v/Out@1",
+      "name": "输出",
+      "kind": "output",
+      "fields": [
+        "sum"
+      ]
+    }
+  ],
+  "resources": [],
+  "effects": [],
+  "features": [
+    {
+      "id": "feature:v/calc",
+      "name": "计算",
+      "actors": [
+        "actor:u"
+      ],
+      "channels": [
+        "channel:cli"
+      ],
+      "input": "contract:v/In@1",
+      "scenarios": [
+        "scenario:v/add"
+      ],
+      "outcomes": [
+        "outcome:v/ok"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "scenario:v/add",
+      "name": "加法",
+      "feature": "feature:v/calc",
+      "trigger": {
+        "type": "cli",
+        "operation": "add"
+      },
+      "context": {},
+      "input": "contract:v/In@1",
+      "stages": [
+        {
+          "id": "stage:v/add/ts",
+          "name": "TS 加法"
+        },
+        {
+          "id": "stage:v/add/py",
+          "name": "Python 加法",
+          "after": "stage:v/add/ts"
+        }
+      ],
+      "outcome": "outcome:v/ok"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "outcome:v/ok",
+      "name": "成功",
+      "kind": "success",
+      "externalOutput": {
+        "sum": 5
+      }
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "if:v/TSAdd@1",
+      "name": "TS 加法",
+      "language": "typescript",
+      "links": [
+        {
+          "file": "add.ts",
+          "symbol": "add",
+          "language": "typescript"
+        }
+      ],
+      "stages": [
+        "stage:v/add/ts"
+      ],
+      "verification": {
+        "fixtures": [
+          {
+            "name": "2+3",
+            "input": {
+              "a": 2,
+              "b": 3
+            },
+            "expect": {
+              "sum": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "if:v/PyAdd@1",
+      "name": "Python 加法",
+      "language": "python",
+      "links": [
+        {
+          "file": "add.py",
+          "symbol": "add",
+          "language": "python"
+        }
+      ],
+      "stages": [
+        "stage:v/add/py"
+      ],
+      "verification": {
+        "fixtures": [
+          {
+            "name": "2+3",
+            "input": {
+              "a": 2,
+              "b": 3
+            },
+            "expect": {
+              "sum": 5
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "annotationIndex": [],
+  "runtimeModules": [],
+  "views": []
+}

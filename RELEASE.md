@@ -37,7 +37,7 @@ node compiler/bin/psil.mjs features <bundle 或 twin>
 node compiler/bin/psil.mjs map <bundle> view:features
 ```
 
-新项目接入时，建议用 MCP 服务让 Agent 按引导文档梳理结构、设计 Feature / Scenario / Stage / Outcome、补充 `@psil.stage` / `@psil.module` 注释，再编译。若采用接口骨架（`protocol.interfaces`），编译默认不读源码；需要核对链接时加 `--verify-source`。协议细节见 `protocol/README.md`。
+新项目接入时，建议用 MCP 服务让 Agent 按引导文档梳理结构、设计 Feature / Scenario / Stage / Outcome、补充 `@psil.stage` / `@psil.module` 注释，再编译。若采用接口骨架（`protocol.interfaces`），编译默认不读源码；用 `node compiler/bin/psil.mjs verify` 配合语言 Adapter 验证链接，再用 `compile` 消费报告。协议细节见 `protocol/README.md`。
 
 ## 接入 MCP 服务
 

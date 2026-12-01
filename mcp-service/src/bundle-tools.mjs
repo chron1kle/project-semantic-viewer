@@ -67,6 +67,7 @@ export async function inspectProject({ projectDir, maxScan = 300 }) {
     scanned++;
   }
   const adapted = files.includes('project.bundle.json');
+  const toDeclare = adapted ? declarationBacklog(path.join(dir, 'project.bundle.json')) : null;
   return {
     phase: 'inspect',
     projectDir: dir,
@@ -78,11 +79,37 @@ export async function inspectProject({ projectDir, maxScan = 300 }) {
     tsconfigs,
     annotationScan: { scanned, counts: annotations },
     adapted,
+    ...(toDeclare ? { toDeclare } : {}),
     next: adapted
-      ? ['compile_bundle 或 sync_project_bundle 更新产物', 'mount_bundle 查询孪生图景']
+      ? ['compile_bundle 或 sync_project_bundle 更新产物', 'mount_bundle 后先 query_bundle brief 看全景与盲区', '按 toDeclare 清单补全声明（draft_interfaces 可起草分支与类型状态建议稿；规范见 get_guidance topic=behavior）']
       : ['按 ONBOARDING 梳理结构', 'scaffold_bundle 生成骨架', '完善协议与注释后再编译'],
     guidance: readDoc('onboarding'),
   };
+}
+
+function declarationBacklog(bundlePath) {
+  try {
+    const bundle = JSON.parse(fs.readFileSync(bundlePath, 'utf8'));
+    const protocol = bundle.protocol || {};
+    const twin = bundle.twin || null;
+    const interfaces = protocol.interfaces || [];
+    const noBranches = interfaces.filter((i) => !(i.branches || []).length);
+    const territory = twin?.coverage?.territory || null;
+    return {
+      project: { purposeMissing: !protocol.project?.purpose },
+      featuresWithoutExplain: (protocol.features || []).filter((f) => !f.explain).map((f) => f.id),
+      interfacesWithoutBranches: { count: noBranches.length, of: interfaces.length, sample: noBranches.slice(0, 10).map((i) => i.id) },
+      contractsWithoutStates: (protocol.contracts || []).filter((c) => !c.states).map((c) => c.id).slice(0, 20),
+      unmappedDirs: territory
+        ? territory.byDir.filter((d) => d.fileCoverage < 0.2 && d.files >= 2 && d.declared?.status !== 'out-of-scope')
+          .slice(0, 12).map((d) => ({ dir: d.dir, files: d.files, loc: d.loc }))
+        : null,
+      territoryNote: territory ? undefined : 'Bundle 尚无 twin.coverage.territory：先 compile_bundle 生成后再看盲区目录。',
+      rule: '只声明“行为不同的分支”与“判别了已声明数据类型状态的条件”；盲区目录要么建模，要么在 project.territory 里声明 out-of-scope / planned。',
+    };
+  } catch (err) {
+    return { error: 'bundle 无法解析: ' + err.message };
+  }
 }
 
 export async function scaffoldBundle({ projectDir, projectId, name, force = false }) {
@@ -136,7 +163,7 @@ export async function scaffoldBundle({ projectDir, projectId, name, force = fals
   };
 }
 
-export async function compileBundleTool({ bundlePath }) {
+export async function compileBundleTool({ bundlePath, verifySource = false }) {
   const { compiler, schema } = await loadCompiler();
   const p = path.resolve(String(bundlePath || ''));
   if (!fs.existsSync(p)) throw new Error('bundle 文件不存在: ' + p);
@@ -155,7 +182,7 @@ export async function compileBundleTool({ bundlePath }) {
   if (protocolErrors.length) {
     return { status: 'invalid-protocol', bundlePath: p, errors: protocolErrors, guidance: readDoc('bundle') };
   }
-  const twin = compiler.compileBundle(p);
+  const twin = compiler.compileBundle(p, { verifySource: Boolean(verifySource) });
   bundle.twin = twin;
   bundle.integrity = twin.integrity || bundle.integrity;
   fs.writeFileSync(p, JSON.stringify(bundle));
@@ -167,6 +194,7 @@ export async function compileBundleTool({ bundlePath }) {
     bytes: fs.statSync(p).size,
     formatVersion: twin.formatVersion,
     coverage: twin.coverage,
+    ...(twin.sourceCheck ? { sourceCheck: twin.sourceCheck } : {}),
     diagnostics: {
       total: twin.diagnostics.length,
       errors: errors.length,
@@ -176,6 +204,13 @@ export async function compileBundleTool({ bundlePath }) {
     integrity: twin.integrity,
     note: errors.length ? '存在阻断性诊断，请先修正协议或实现' : '编译完成；警告按证据等级如实保留',
   };
+}
+
+export async function draftInterfacesTool({ bundlePath, projectRoot, apply = false, candidates = true }) {
+  const p = path.resolve(String(bundlePath || ''));
+  if (!fs.existsSync(p)) throw new Error('bundle 文件不存在: ' + p);
+  const { draftBundleFile } = await import(pathToFileURL(path.join(COMPILER_SRC, 'draft.mjs')).href);
+  return draftBundleFile({ bundlePath: p, projectRoot, apply: Boolean(apply), options: { candidates: Boolean(candidates) } });
 }
 
 export async function syncProjectBundle({ projectDir, phase = 'auto', force = false, projectId, name }) {

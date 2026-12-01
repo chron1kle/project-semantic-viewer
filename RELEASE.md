@@ -46,7 +46,7 @@ node compiler/bin/psil.mjs map <bundle> view:features
 工具分两组：
 
 - 项目适配：`inspect_project`、`get_guidance`、`scaffold_bundle`、`compile_bundle`、`sync_project_bundle`；
-- 运行时查询：`mount_bundle`、`query_bundle`、`unmount_bundle`、`list_sessions`。
+- 运行时查询：`mount_bundle`、`query_bundle`（先读 `brief` 获取全景与盲区）、`unmount_bundle`、`list_sessions`。
 
 挂载后的 Bundle 会常驻运行时，不再使用时必须显式调用 `unmount_bundle`。详细用法见 `mcp-service/README.md`。
 

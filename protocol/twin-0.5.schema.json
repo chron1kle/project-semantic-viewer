@@ -55,6 +55,7 @@
               "parentArm": { "type": ["string", "null"] },
               "depth": { "type": "number" },
               "arms": { "type": "array" },
+              "discriminants": { "type": "array" },
               "guarantee": { "type": "string" }
             }
           }
@@ -68,10 +69,11 @@
               "id": { "type": "string" },
               "name": { "type": "string" },
               "kind": { "type": "string" },
-              "file": { "type": "string" },
-              "line": { "type": "number" },
+              "file": { "type": ["string", "null"] },
+              "line": { "type": ["number", "null"] },
               "doc": { "type": ["string", "null"] },
               "members": { "type": "array" },
+              "states": { "type": "object" },
               "usedBy": { "type": "array" },
               "guarantee": { "type": "string" }
             }
@@ -79,6 +81,7 @@
         }
       }
     },
+    "typeStateIndex": { "type": "object" },
     "runtimeModules": { "type": "object" },
     "interfaces": { "type": "object" },
     "testReport": { "type": ["object", "null"] }

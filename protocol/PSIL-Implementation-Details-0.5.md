@@ -153,6 +153,19 @@ export async function authorizePayment(order, payments) { ... }
 
 `decision` / `type` 不提升五层路径的保证等级。它们回答“实现长什么样”，不回答“运行时真的走到过”。
 
+## 6.5 骨架模式：由声明生成的 Decision / TypeRecord
+
+骨架模式不读源码，`decisions` 与 `types` 来自接口注释：
+
+- `interface.branches[]` → `implementationGraph.decisions`：`guarantee: 'declared-interface'`，并带 `discriminants`（判别的类型 / 成员 / op / 取值 / 取值域 / 已覆盖 / 未覆盖）、
+  `interface`、`stages`（Stage 级精确归属）、`source`（`authored` / `drafted`）；arm 额外带 `writes` 与 `values`；
+- `contracts[]` → `types`：`kind:'contract'`，带 `members`、`states`（状态域与含义）、`usedBy`（接口入参 / 出参 / 判别 / 写入）；
+- `typeStateIndex[typeId].members[member].values[value]` → `{ reads, writes }`：每个状态值被哪些分支判别、被哪些分支臂写入，
+  `referenced / unreferenced` 标出无人处理的状态；
+- 保证等级与 AST 模式严格区分：声明事实不冒充 `static-observed`；`--verify-source` 核对一致后才升级。
+
+规范与写法见 `PSIL-Behavior-Declaration-0.5.md`。
+
 ## 7. 查询入口
 
 编译器 CLI / MCP：

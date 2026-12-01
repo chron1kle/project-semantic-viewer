@@ -12,6 +12,9 @@ inspect_project → 阅读引导与协议 → 识别对外功能入口 → 设�
 → mount_bundle → query_bundle 验收 → unmount_bundle
 ```
 
+适配完成的标准不是“能编译”，而是**一个只读 Bundle 的 agent 能还原项目全景**：先 `brief`，能答出项目是什么、有哪些功能、
+未建模区域在哪、方法按什么条件分支、数据类型有哪些状态；见第 11 节。
+
 关键原则：
 
 1. **不编造功能。** 协议中的 Feature / Scenario 必须来自真实可观察入口或真实代码路径。
@@ -58,6 +61,8 @@ inspect_project → 阅读引导与协议 → 识别对外功能入口 → 设�
 ID 格式：`feature:<域>/<功能名>`，例如 `feature:claude-code/start-cli`。
 
 每个 Feature 必须声明：`actors`、`channels`、`input`（契约 ID）、`scenarios`、`outcomes`。
+**同时写 `explain`（这个功能是什么、为什么存在）与 `requirements[]`（承担的需求）**：没有它们，只读 Bundle 的 agent 无法回答需求类问题。
+项目级写 `project.purpose`（一句话目的）、`architecture[]`（分层与目录）、`glossary[]`、`nonGoals[]`。
 
 ### Scenario（场景）
 
@@ -244,3 +249,38 @@ Stage 是业务步骤，不是方法清单。完成第一轮功能地图后，�
    - 单个 Stage 的 `implementation.decisionCount`：过高（例如 >20）通常意味着 Stage 粒度过粗，应考虑按业务结果拆 Scenario，或只对关键分支写 `@psil.branch`。
 
 6. **`BRANCH_DECLARED_ONLY` 不是错误。** 它表示声明了业务分支，但静态代码没有匹配到同名条件。先确认条件文本是否与源码一致；若分支由外部框架 / 动态调度决定，保留 warning 并在 `@psil.explain` 说明，不要伪造 “已验证”。
+
+## 11. 行为声明与全景验收（骨架模式，必读）
+
+骨架模式不读源码，**接口注释是唯一真相源**。要让 Bundle 还原“方法事实上实现了什么逻辑”，对每个已绑定方法回答三问（详见 `get_guidance({topic:'behavior'})`）：
+
+1. 它在链路上选择了哪些**行为不同的分支**？→ 接口 `branches[]`（各臂写 `calls / exits / mapsTo`）；
+2. 哪些条件**判别了已声明数据类型的哪个状态**？→ `discriminants[]`；数据类型写成 Contract，并用 `states` 声明状态域与含义；
+3. 分支里**改写了哪些已声明类型的状态**？→ `arms[].writes[]`。
+
+判据看**行为**不看体量：各臂行为相同的判断、纯守卫、纯日志不声明。一个函数再长，只有一条直线就不用写。
+
+撰写流程（`draft` 负责机械精度自动打草稿，`--verify-source` 负责定稿后自动校对，详见 `get_guidance({topic:'draft'})`）：
+
+```text
+draft_interfaces（冷启动打草稿：自动抽取行号/签名/行为不同分支/状态写入 + candidates 查找遗漏方法）
+→ 审阅并补业务语义（states.meaning / mapsTo / explain；--apply 绝不覆盖已有手写内容）→ 合入 protocol
+→ compile_bundle(verifySource=true)（迭代或重构后校准防漂移：全通过接口升级为 verified-source）
+```
+
+**何时不用**：日常只读了解项目、只跑测试、或目标代码为 Python/Go 等非 TS/JS 语言时，走常规 `compile_bundle` 即可，无需开启 AST 起草与核对。
+
+`inspect_project` 在已适配项目上返回 `toDeclare` 待声明清单（缺 explain 的 Feature、无分支声明的接口、未映射目录）。
+**盲区必须显式处理**：未映射的目录要么建模，要么写进 `project.territory[]`（`out-of-scope` / `planned` + 说明），
+否则只读 Bundle 的 agent 会把“图景里没有”误判为“项目里没有”。
+
+全景验收（挂载后依次检查）：
+
+```text
+query_bundle { operation: "brief" }          # 项目目的 / 功能目录 / 模块 / 数据模型 / 盲区 / 叙事缺口
+query_bundle { operation: "coverage_map" }   # 按目录的建模覆盖与未映射文件
+query_bundle { operation: "locate", args: { q: "<关键词>" } }   # 关键词 → 功能 / 阶段 / 类型状态 / 分支
+query_bundle { operation: "type", args: { id: "<数据类型>" } }  # 状态值被谁判别 / 写入，哪些状态无人处理
+```
+
+`brief.narrativeGaps` 与 `coverage.narrativeCoverage / typeStateCoverage / territory` 为空缺时，说明声明还不足以支撑全景理解。

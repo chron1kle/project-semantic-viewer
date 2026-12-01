@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readDoc, listDocs } from './docs.mjs';
-import { inspectProject, scaffoldBundle, compileBundleTool, syncProjectBundle, verifyBundleTool, fullBundleTool } from './bundle-tools.mjs';
+import { inspectProject, scaffoldBundle, compileBundleTool, syncProjectBundle, verifyBundleTool, fullBundleTool, draftInterfacesTool } from './bundle-tools.mjs';
 import { mountBundle, queryBundle, unmountBundle, listSessions, OPERATIONS } from './runtime-tools.mjs';
 
 const MOUNT_WARNING = 'IMPORTANT: 挂载后 Bundle 会一直常驻运行时，直到调用方显式调用 unmount_bundle。不再使用时必须主动解除挂载（可传 all=true 卸载全部），不要依赖自动清理。';
@@ -21,12 +21,12 @@ const tools = [
   },
   {
     name: 'get_guidance',
-    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / granularity / interfaces / diagnostics / artifact / schema / twin-schema / all。',
+    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / granularity / behavior / draft / interfaces / diagnostics / artifact / schema / twin-schema / all。',
     inputSchema: {
       type: 'object',
       required: ['topic'],
       properties: {
-        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'granularity', 'interfaces', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
+        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'granularity', 'behavior', 'draft', 'interfaces', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
       },
     },
     handler: async (a) => readDoc(a.topic),
@@ -48,13 +48,31 @@ const tools = [
   },
   {
     name: 'compile_bundle',
-    description: '编译指定 Bundle 并把 Twin 写回同一文件，返回路径、覆盖率与诊断摘要。协议为空或非法时返回引导而不是编造结果。',
+    description: '编译指定 Bundle 并把 Twin 写回同一文件，返回路径、覆盖率与诊断摘要。骨架模式默认不读源码；代码迭代/重构后需防漂移校对（检查行号、签名、漏写分支或新增状态）时可传 verifySource=true，核对全通过的接口升级为 verified-source。日常或非 TS/JS 项目无需开启。协议为空或非法时返回引导而不是编造结果。',
     inputSchema: {
       type: 'object',
       required: ['bundlePath'],
-      properties: { bundlePath: { type: 'string', description: 'project.bundle.json 的绝对路径' } },
+      properties: {
+        bundlePath: { type: 'string', description: 'project.bundle.json 的绝对路径' },
+        verifySource: { type: 'boolean', description: '代码改动后按需开启：用 TS7 AST 核对骨架声明与源码是否一致（防漂移校对，等同 --verify-source）；日常或非 TS/JS 骨架请保持 false' },
+      },
     },
     handler: async (a) => await compileBundleTool(a),
+  },
+  {
+    name: 'draft_interfaces',
+    description: '用 TS7 AST 为接口骨架“打机械草稿”：提取行号、签名、行为不同的分支、类型状态判别式与写入，以及全仓判别了已声明类型但尚无接口的候选方法（candidates）。适用场景：(1) 存量 TS/JS 项目冷启动补全接口行为；(2) 排查某数据类型状态是否漏建入口。职责边界：只负责机械事实，不替代人工/Agent 补业务语义（states.meaning、mapsTo Outcome、explain）。传 apply=true 时非破坏性合并（不覆盖已有 authored 分支）；只读理解项目或非 TS/JS 项目无需调用。',
+    inputSchema: {
+      type: 'object',
+      required: ['bundlePath'],
+      properties: {
+        bundlePath: { type: 'string', description: 'project.bundle.json 或 protocol JSON 的绝对路径' },
+        projectRoot: { type: 'string', description: '源码根目录，默认取协议 project.root' },
+        apply: { type: 'boolean', description: '是否将缺失的行号 / 分支(source=drafted) / 状态域非破坏性合入 Bundle；默认 false 只返回草稿供审阅' },
+        candidates: { type: 'boolean', description: '是否扫描全仓查找“判别了已声明类型但尚无接口”的方法（默认 true；大仓库可传 false 仅起草已链接接口）' },
+      },
+    },
+    handler: async (a) => await draftInterfacesTool(a),
   },
   {
     name: 'sync_project_bundle',
@@ -111,7 +129,7 @@ const tools = [
   },
   {
     name: 'query_bundle',
-    description: '查询已挂载的孪生图景。operation 支持：' + OPERATIONS.join(' / ') + '。返回受预算限制的 JSON 文本，避免大产物冲爆上下文。',
+    description: '查询已挂载的孪生图景。初次了解项目先调 brief（一跳获取功能目录、模块、数据模型、盲区与缺口）；再按需用 locate 反查、coverage_map 看盲区、flow/branches/type 下钻方法分支与类型状态、interfaces/interface 看骨架。operation 支持：' + OPERATIONS.join(' / ') + '。返回受预算限制的 JSON 文本，避免大产物冲爆上下文。',
     inputSchema: {
       type: 'object',
       required: ['operation'],
@@ -133,6 +151,9 @@ const tools = [
             stage: { type: 'string' },
             stageId: { type: 'string' },
             symbol: { type: 'string' },
+            file: { type: 'string', description: 'operation=locate 时的源码文件路径（子串匹配）' },
+            type: { type: 'string', description: 'operation=branches 时按数据类型过滤判别式' },
+            value: { type: 'string', description: 'operation=branches 时按状态值过滤判别式' },
             typeId: { type: 'string', description: 'operation=type 时的类型 ID 或名称' },
             tool: { type: 'string', description: 'operation=raw 时指定 compiler 查询工具名' },
             args: { type: 'object' },

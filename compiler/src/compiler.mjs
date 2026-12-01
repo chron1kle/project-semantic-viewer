@@ -7,6 +7,9 @@ import { extractTypeScriptFacts, tsRuntime } from './ts-provider.mjs';
 import { lexicalFacts } from './lexical.mjs';
 import { parseAnnotations, parseModuleAnnotations } from './annotations.mjs';
 import { buildSkeletonFacts, skeletonAnnotationIndex, skeletonEvidence, skeletonEntrypoints, skeletonSlices, SKELETON_EXTRACTOR } from './skeleton.mjs';
+import { buildSkeletonBehavior, applySymbolPatches, narrativeStats, DECLARED } from './behavior.mjs';
+import { verifySource } from './verify-source.mjs';
+import { buildTerritory } from './territory.mjs';
 import { declaredOrder, comparePath, pathEvidence } from './paths.mjs';
 import { validateModel, uniqueDiagnostics } from './validator.mjs';
 import { checkTwin } from './schema.mjs';
@@ -17,6 +20,13 @@ const labelOf = (id) => String(id || '').split(':').pop();
 function revisionOf(base) {
   try { return `git:${execSync('git rev-parse HEAD', { cwd: base, encoding: 'utf8', shell: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim()}`; }
   catch { return 'working-tree'; }
+}
+
+function safeTerritory({ protocol, protocolPath, bindings }) {
+  try {
+    const base = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
+    return buildTerritory({ protocol, base, bindings });
+  } catch { return null; }
 }
 
 function ownedFiles(protocol) {
@@ -494,7 +504,10 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   const facts = buildSkeletonFacts(skeletonProtocol);
   const symbols = facts.symbols;
   const calls = facts.calls;
+  const behavior = buildSkeletonBehavior(skeletonProtocol, symbols);
+  applySymbolPatches(symbols, behavior.symbolPatches);
   const symbolIndex = buildSymbolIndex(symbols);
+  const callsBySubject = indexBySymbol(calls, 'subject');
   const stages = stageIndex(skeletonProtocol);
   const bindings = resolveBindings(skeletonProtocol, [], symbols, new Map(), stages);
   const testByInterface = new Map();
@@ -540,19 +553,25 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
     const symbol = binding?.symbol ? symbolIndex.byId.get(binding.symbol) || null : null;
     const declaredBranches = [...(st.branches || []), ...(binding?.branches || [])].filter((branch, index, list) =>
       list.findIndex((item) => item.condition === branch.condition) === index);
+    const stageDecisions = binding?.symbol ? behavior.decisionsForStage(id, binding.symbol) : [];
+    const implementation = implementationSummary(symbol, stageDecisions, binding?.symbol ? callsBySubject.get(binding.symbol) || [] : []);
+    if (implementation && stageDecisions.length) implementation.guarantee = DECLARED;
+    const owner = (skeletonProtocol.interfaces || []).find((x) => (x.stages || []).includes(id));
     stageObjects[id] = {
       ...st, binding, bindings: bindings.filter((b) => b.stage === id), evidence: byStage.get(id) || [],
       folding: { source: 'interface-skeleton', confidence: 'high', sliceHit: true },
+      explain: st.explain || (owner?.explain && owner.explain !== st.name ? owner.explain : null),
       preconditions: binding?.preconditions || [], postconditions: binding?.postconditions || [],
       branches: declaredBranches,
-      branchAlignment: alignDeclaredBranches(declaredBranches, []),
-      implementation: implementationSummary(symbol, [], []),
+      branchAlignment: alignDeclaredBranches(declaredBranches, stageDecisions)
+        .map((row) => (row.guarantee === 'static-observed' ? { ...row, guarantee: DECLARED } : row)),
+      implementation,
     };
   }
 
   const runtimeModules = buildRuntimeModules({
     protocol: skeletonProtocol, annotations: [], calls, index: symbolIndex,
-    bindings, stages, evidence, inputs: facts.imports || [], decisions: [],
+    bindings, stages, evidence, inputs: facts.imports || [], decisions: behavior.decisions,
   });
   const paths = makePaths(skeletonProtocol, stages, bindings, slices, entrypoints);
   mark('skeleton-model');
@@ -574,6 +593,7 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   for (const m of Object.values(runtimeModules)) {
     for (const issue of m.diagnostics) diagnostics.push(diag(issue.code, issue.severity, issue.message, { condition: 'RUNTIME_MODULE', scope: m.id }));
   }
+  diagnostics.push(...behavior.diagnostics);
 
   const featureModel = {
     actors: skeletonProtocol.actors || [], channels: skeletonProtocol.channels || [], contracts: skeletonProtocol.contracts || [],
@@ -585,15 +605,19 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   for (const inf of skeletonProtocol.interfaces || []) {
     semanticHashes[inf.id] = canonicalHash(inf);
   }
-  const coverage = makeCoverage(skeletonProtocol, stageObjects, bindings, paths, slices, [], []);
+  const coverage = makeCoverage(skeletonProtocol, stageObjects, bindings, paths, slices, behavior.decisions, behavior.types);
+  coverage.typeStateCoverage = behavior.typeStateCoverage.ratio;
+  coverage.typeStates = behavior.typeStateCoverage;
+  coverage.narrativeCoverage = narrativeStats(skeletonProtocol);
+  coverage.territory = safeTerritory({ protocol: skeletonProtocol, protocolPath, bindings });
   coverage.evidenceScale = {
-    features: Object.keys(skeletonProtocol.features || {}).length,
+    features: (skeletonProtocol.features || []).length,
     scenarios: (skeletonProtocol.scenarios || []).length,
     stages: Object.keys(stages).length,
     outcomes: (skeletonProtocol.outcomes || []).length,
     interfaces: (skeletonProtocol.interfaces || []).length,
-    decisions: 0,
-    types: 0,
+    decisions: behavior.decisions.length,
+    types: behavior.types.length,
     symbols: symbols.length,
     calls: calls.length,
     facts: facts.facts.length,
@@ -636,7 +660,8 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
       interfaceHash: canonicalHash(skeletonProtocol.interfaces || []),
       artifactHash: null,
     },
-    implementationGraph: { symbols, calls, references: [], facts: facts.facts, decisions: [], types: [] },
+    implementationGraph: { symbols, calls, references: [], facts: facts.facts, decisions: behavior.decisions, types: behavior.types },
+    typeStateIndex: behavior.typeStateIndex,
     interfaces: Object.fromEntries((skeletonProtocol.interfaces || []).map((x) => [x.id, x])),
     runtimeModules, bindings, evidence, claims,
     hierarchy: skeletonProtocol.hierarchy || [], files: {}, views: skeletonProtocol.views || [],
@@ -653,9 +678,30 @@ export function compile(manifest, options = {}) {
   const mark = (name) => { if (profile) console.error('[psil-profile] ' + name + ' +' + (Date.now() - startedAt) + 'ms'); };
   const protocolPath = path.resolve(manifest);
   const protocol = read(protocolPath);
+  if (protocol.kind === 'ProjectBundle') return compileBundle(protocolPath, options);
   const skeletonMode = (protocol.interfaces || []).length > 0;
   const testReport = options.testReport || (protocol.kind === 'ProjectBundle' ? protocol.testReport : null) || null;
-  if (skeletonMode) return compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport });
+  if (skeletonMode) {
+    const skeletonTwin = compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport });
+    if (options.verifySource) {
+      const verifyBase = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
+      const checked = verifySource({ protocol, twin: skeletonTwin, base: verifyBase });
+      if (checked.upgrades?.length) {
+        const upInf = new Set(checked.upgrades.map((u) => u.interface));
+        const upStage = new Set(checked.upgrades.flatMap((u) => u.stages));
+        for (const b of skeletonTwin.bindings || []) {
+          if (b.status === 'resolved' && b.guarantee === 'declared-interface' && (upInf.has(b.interface) || upStage.has(b.stage))) b.guarantee = 'verified-source';
+        }
+        for (const ev of skeletonTwin.evidence || []) {
+          if (ev.guarantee === 'declared-interface' && (upInf.has(ev.interface) || upStage.has(ev.stage))) ev.guarantee = 'verified-source';
+        }
+      }
+      skeletonTwin.diagnostics.push(...checked.diagnostics);
+      skeletonTwin.sourceCheck = checked.summary;
+      skeletonTwin.integrity.artifactHash = sha(JSON.stringify({ ...skeletonTwin, integrity: { ...skeletonTwin.integrity, artifactHash: null } }));
+    }
+    return skeletonTwin;
+  }
   const base = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
   const tracked = protocol.project?.trackedGlobs || [];
   const files = tracked.length ? discover(base, tracked, protocol.project?.excludedGlobs || []) : ownedFiles(protocol).filter((f) => fs.existsSync(path.join(base, f)));
@@ -814,6 +860,7 @@ export function compile(manifest, options = {}) {
   }
 
   const coverage = makeCoverage(protocol, stageObjects, bindings, paths, slices, decisions, codeTypes);
+  coverage.territory = safeTerritory({ protocol, protocolPath, bindings });
   coverage.evidenceScale = {
     ...coverage.evidenceScale,
     trackedFiles: files.length,

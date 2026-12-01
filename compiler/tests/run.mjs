@@ -173,6 +173,32 @@ ok(!skeletonTwin.diagnostics.some((d) => d.severity === 'error') && checkTwin(sk
 const skeletonCli = spawnSync(process.execPath, [path.join(root, 'bin/psil.mjs'), 'compile', path.join(root, 'example/skeleton-project.psil.json')], { encoding: 'utf8' });
 ok(!skeletonCli.status && skeletonCli.stdout.includes('"mode": "skeleton"'), 'CLI 默认走骨架模式并输出 mode');
 
+const behaviorTwin = compile(path.join(root, 'example/behavior-project.psil.json'));
+const bDecisions = behaviorTwin.implementationGraph.decisions;
+ok(checkTwin(behaviorTwin).length === 0 && bDecisions.length === 5, '行为声明编译通过 Schema，接口 branches 生成 Decision');
+ok(bDecisions.every((d) => d.guarantee === 'declared-interface'), '声明分支保证等级为 declared-interface，不冒充 static-observed');
+const switchDecision = bDecisions.find((d) => d.kind === 'switch');
+ok(switchDecision.discriminants[0].type === 'contract:pay/Order@1' && switchDecision.discriminants[0].uncovered.join() === 'cancelled', 'switch 判别式给出取值域并算出未覆盖状态');
+const chain = bDecisions.filter((d) => d.interface === 'if:pay/Authorizer@1');
+ok(chain.find((d) => d.id.endsWith('/mark-paid')).depth === 2 && chain.find((d) => d.id.endsWith('/timed-out')).parent === chain.find((d) => d.id.endsWith('/declined')).id, 'else-if 链通过 parent / depth 还原嵌套');
+ok(behaviorTwin.diagnostics.some((d) => d.code === 'BRANCH_VALUE_OUT_OF_DOMAIN') && behaviorTwin.diagnostics.some((d) => d.code === 'BRANCH_TYPE_UNRESOLVED'), '越域取值与未声明类型产生诊断，不静默通过');
+const payType = behaviorTwin.implementationGraph.types.find((t) => t.id === 'contract:pay/Payment@1');
+ok(payType.kind === 'contract' && payType.members.some((m) => m.name === 'status' && m.domain.length === 3), 'Contract 投影为类型记录并带状态域');
+const orderIndex = behaviorTwin.typeStateIndex['contract:pay/Order@1'].members.status;
+ok(orderIndex.values.paid.writes.length === 1 && orderIndex.values.paid.reads.length === 1 && orderIndex.unreferenced.join() === 'cancelled', 'typeStateIndex 汇总状态值被谁判别 / 写入，并标出未引用状态');
+ok(behaviorTwin.coverage.typeStateCoverage > 0 && behaviorTwin.coverage.typeStates.states === 7, 'coverage 输出 typeStateCoverage');
+ok(behaviorTwin.coverage.branchCoverage === 1 && behaviorTwin.coverage.typeLinkCoverage === 1, '骨架模式下 branchCoverage / typeLinkCoverage 基于声明计算');
+ok(behaviorTwin.coverage.narrativeCoverage.features.ratio === 1 && behaviorTwin.coverage.narrativeCoverage.stages.ratio === 0.5, 'narrativeCoverage 统计 Feature / Stage 的说明覆盖');
+const authStage = behaviorTwin.stages['stage:pay/submit-payment/authorize'];
+ok(authStage.implementation.decisionCount === 4 && authStage.implementation.typeCount === 2 && authStage.implementation.guarantee === 'declared-interface', 'Stage 实现摘要消费声明分支与类型引用');
+const bFlow = query(behaviorTwin, 'get_stage_flow', { stageId: 'stage:pay/submit-payment/guard' }).data;
+ok(bFlow.decisions.length === 1 && bFlow.guarantee === 'declared-interface', 'get_stage_flow 返回声明分支');
+const byType = query(behaviorTwin, 'list_branches', { type: 'Payment', value: 'declined' }).data;
+ok(byType.length === 1 && byType[0].discriminants[0].member === 'status', 'list_branches 支持按类型 + 状态值过滤');
+const typeDetail = query(behaviorTwin, 'explain_type', { typeId: 'Payment' }).data;
+ok(typeDetail.stateUsage.status.values.authorized.reads.length === 1 && typeDetail.stateUsage.status.referenced.includes('declined'), 'explain_type 返回状态值使用情况');
+ok(query(behaviorTwin, 'list_types', {}).data.find((t) => t.name === 'Order').stateCount === 4, 'list_types 汇总状态数');
+
 const testingBundlePath = path.join(root, 'example/testing-case.bundle.json');
 const testingBundle = JSON.parse(fs.readFileSync(testingBundlePath, 'utf8'));
 delete testingBundle.testReport;

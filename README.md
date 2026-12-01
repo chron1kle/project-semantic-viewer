@@ -18,11 +18,12 @@
 1. **功能优先**：图谱以 Feature / Scenario / Stage / Outcome 为根目录，调用图退到 `implementationGraph` 里，只在需要下钻时出现。
 2. **证据有纪律**：每条路径分五层对照——声明、注解、静态切片、测试、运行时。没有测试或 Trace 就如实标为缺口，不把静态推断冒充“已验证”。
 3. **运行时模块是一等公民**：回调、注册表、传输层、文件存储、后台任务等都能回答“谁调用、条件是什么、输入从哪来、输出去哪、与什么状态联动”。
-4. **可下钻到方法内部**：Stage 绑定到真实符号后，编译器抽取方法内的 `if / switch / try / loop / ternary` 条件、每个分支的调用与 `return / throw` 出口，以及对象类型的成员、用途和使用点。声明分支用 `@psil.branch` 与静态条件对齐。
-5. **目标项目只多一个文件**：协议、编译配置、编译结果都在 `project.bundle.json` 里，便于管理和迁移。
-6. **给 Agent 用的 MCP 服务**：可以让 Agent 直接分析项目、生成 Bundle、挂载查询这张图谱；深粒度查询提供 `flow / symbol / branches / types / type / granularity`。
-7. **可交互的前端**：不是静态图片，而是能缩放、拖拽、搜索、历史导航、双击下钻的画布，右侧面板展示链路、契约、条件分支、类型、证据与诊断。
-8. **三层解耦**：Bundle、接口骨架、源码彼此独立。骨架是唯一真相源，编译只读骨架；独立的 `testing/` 模块引导编写测试案例，案例放在目标项目 `psil-tests/` 并由接口 `testRef` 链接，`psil verify` 执行案例、`psil compile` 只消费报告。
+4. **可下钻到方法内部，且看行为不看体量**：Stage 绑定到真实符号后，可声明方法在链路上实现的行为不同的分支（`interface.branches[]`），以及条件判别了哪个已声明数据类型的哪个状态（判别式 `discriminants`、Contract 的 `states` 状态域）；编译生成 Decision、类型记录与 `typeStateIndex`（每个状态值被谁判别 / 写入、哪些状态无人处理）。AST 模式另可自动抽取方法内 `if / switch / try / loop / ternary`；`draft` 用 AST 起草声明建议稿，`--verify-source` 核对声明是否过期。
+5. **盲区可见**：`coverage.territory` 按目录统计有多少源文件被建模，`project.territory[]` 显式声明未建模目录；`brief` / `locate` 在无命中时提示可能落在未建模区域，不把“图景里没有”冒充“项目里没有”。
+6. **目标项目只多一个文件**：协议、编译配置、编译结果都在 `project.bundle.json` 里，便于管理和迁移。
+7. **给 Agent 用的 MCP 服务**：可以让 Agent 直接分析项目、生成 Bundle、挂载查询这张图谱；`brief` 一次给出全景，`locate` / `coverage_map` 反查与看盲区，深粒度查询提供 `flow / symbol / branches / types / type / granularity`。
+8. **可交互的前端**：不是静态图片，而是能缩放、拖拽、搜索、历史导航、双击下钻的画布，右侧面板展示链路、契约、条件分支、类型、证据与诊断。
+9. **三层解耦**：Bundle、接口骨架、源码彼此独立。骨架（接口注释）是唯一真相源，编译只读骨架；AST 只做起草与核对，不产生独立数据段；独立的 `testing/` 模块引导编写测试案例，案例放在目标项目 `psil-tests/` 并由接口 `testRef` 链接，`psil verify` 执行案例、`psil compile` 只消费报告。
 
 ## 五分钟看效果
 
@@ -59,7 +60,7 @@ npm run dev
 1. 调用 `sync_project_bundle` 传入项目目录，它会先分析结构；
 2. 项目尚未适配时，工具会返回 `needs-adaptation` 和引导文档，指导梳理对外功能、设计 Feature/Scenario/Stage/Outcome、给真实函数补 `@psil.stage` / `@psil.module` 注释；
 3. 完善后再次调用 `compile_bundle`，编译结果写回同一个 Bundle；
-4. 调用 `mount_bundle` 挂载文件，用 `query_bundle` 查询；`interfaces` / `interface` 读取接口骨架（职责、输入输出、失败映射、源码链接、测试状态），`granularity` 看深粒度覆盖率与热点，`flow` / `symbol` / `branches` / `types` / `type` 下钻方法分支与对象类型；
+4. 调用 `mount_bundle` 挂载后，**先用 `query_bundle` 读 `brief`**：一次拿到项目目的、功能目录、运行时模块、数据模型（含状态域）、盲区与叙事缺口；再用 `locate` 从关键词 / 文件 / 符号反查，`coverage_map` 看按目录的建模覆盖，`flow` / `branches` / `type` 看方法内分支与数据类型状态；`interfaces` / `interface` 读取接口骨架；
 5. 不用了必须显式 `unmount_bundle`。
 
 也可以手动做：按 `protocol/` 下的规范编辑 Bundle 的 `protocol` 字段，在源码里加注释，然后在 `compiler/` 目录运行 `npm run compile` 编译示例，或用 CLI 编译自己的 Bundle。

@@ -76,3 +76,11 @@ node bin/psil.mjs compile project.bundle.json --verify-source
 cd compiler
 node bin/psil.mjs compile example/skeleton-project.psil.json
 ```
+
+## 6. 行为声明（可选字段）
+
+骨架接口除链接与边界外，还可声明方法**事实上实现的逻辑**：`signature` / `params` / `returns`、`branches[]`（行为不同的分支与判别式）、
+`links[].line / endLine / signatureHash`；Contract 增加 `typeRef` / 带类型的 `fields` / `states`。
+编译只读这些声明（保证等级 `declared-interface`），生成 `decisions / types / typeStateIndex`，使骨架模式也能回答
+“方法按什么条件分支、数据类型有哪些状态、谁处理了某个状态”。完整规范见 `PSIL-Behavior-Declaration-0.5.md`，
+示例见 `compiler/example/behavior-project.psil.json`。`--verify-source` 用 AST 核对这些声明是否仍与源码一致。

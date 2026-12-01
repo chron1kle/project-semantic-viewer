@@ -65,7 +65,13 @@ branchCoverage           绑定符号含静态 Decision 的 Stage / 有 resolved
 typeLinkCoverage         绑定符号含可解析类型引用的 Stage / 有 resolved 绑定的 Stage
 semanticCompressionRate  切片实现节点数 / Stage 数
 evidenceScale            trackedFiles / symbols / calls / facts / decisions / types（仅证据层规模，不是主 KPI）
+typeStateCoverage        已声明状态值中至少被一个分支判别 / 写入的比例（骨架模式）
+narrativeCoverage        Feature / Stage 的 explain 覆盖与缺失清单
+territory                源文件树的建模覆盖：files / loc / mappedFiles / fileCoverage / locCoverage / byDir[] / unmappedTop[] / declared[]
+                         （仅文件列表扫描，不含 AST；编译时项目根不可访问则为 null；project.territory[] 中 out-of-scope 的目录不计入 effectiveFileCoverage）
 ```
+
+Twin 另有可选顶层字段：`typeStateIndex`（数据类型状态值的判别 / 写入索引）与 `sourceCheck`（`--verify-source` 的核对摘要）。
 
 ## 5. claims 与 evidence
 

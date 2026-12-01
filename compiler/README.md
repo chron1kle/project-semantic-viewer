@@ -18,6 +18,8 @@ cd compiler
 npm test
 npm run compile
 node bin/psil.mjs compile example/skeleton-project.psil.json   # 骨架模式（不读源码）
+node bin/psil.mjs draft example/behavior-verify.psil.json [--apply]  # AST 起草 branches / discriminants / states（详见 docs/DRAFT-AND-VERIFY.md）
+node bin/psil.mjs compile example/behavior-verify.psil.json --verify-source  # 核对骨架声明与源码是否一致
 node bin/psil.mjs adapters                                       # 查看支持语言
 node bin/psil.mjs verify example/testing-case.bundle.json   # 执行独立测试案例
 node bin/psil.mjs flow example/project-twin.json stage:ordering/submit-order/validate-cart

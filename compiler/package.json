@@ -8,7 +8,7 @@
     "psil": "./bin/psil.mjs"
   },
   "scripts": {
-    "test": "node tests/run.mjs",
+    "test": "node tests/run.mjs && node tests/draft.mjs",
     "build": "node scripts/build-dist.mjs",
     "compile": "node bin/psil.mjs compile example/project.psil.json --out example/project-twin.json",
     "validate": "node bin/psil.mjs validate example/project.psil.json",

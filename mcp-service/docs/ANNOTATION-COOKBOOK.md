@@ -76,6 +76,44 @@ export async function recordTranscript(...) { ... }
 | `@psil.implements <feature-id>` | 支撑的功能 |
 | `@psil.explain <text>` | 说明 |
 
+## 2.5 接口行为声明（骨架模式：分支与数据类型状态）
+
+骨架模式没有源码注释，声明写在 `protocol.interfaces[]` / `protocol.contracts[]`。完整规范见 `get_guidance({topic:'behavior'})`。
+
+判据：**看行为，不看体量**。只声明各臂行为不同的分支、以及判别了已声明数据类型状态的条件。
+
+```json
+{
+  "id": "if:pay/Authorizer@1", "name": "支付授权器", "stages": ["stage:pay/submit-payment/authorize"],
+  "links": [{ "file": "src/payment.ts", "symbol": "authorizePayment", "line": 40, "endLine": 96 }],
+  "input": "contract:pay/Order@1", "output": "contract:pay/Payment@1",
+  "branches": [{
+    "id": "declined", "condition": "payment.status === 'declined'", "line": 55,
+    "discriminants": [{ "type": "contract:pay/Payment@1", "member": "status", "op": "eq", "values": ["declined"] }],
+    "arms": [{ "arm": "then", "calls": ["mapPaymentDeclined"], "exits": [{ "kind": "return" }], "mapsTo": "outcome:pay/declined" }]
+  }, {
+    "id": "paid", "condition": "payment.status === 'authorized'", "parent": "declined", "parentArm": "else",
+    "discriminants": [{ "type": "contract:pay/Payment@1", "member": "status", "op": "eq", "values": ["authorized"] }],
+    "arms": [{ "arm": "then", "writes": [{ "type": "contract:pay/Order@1", "member": "status", "value": "paid" }] }]
+  }]
+}
+```
+
+数据类型写成 Contract，并声明状态域与含义：
+
+```json
+{ "id": "contract:pay/Payment@1", "name": "Payment", "typeRef": "src/payment.ts#Payment",
+  "fields": [{ "name": "status", "type": "PaymentStatus" }],
+  "states": { "status": { "domain": ["authorized", "declined", "timedOut"], "meaning": { "timedOut": "网关超时，结果未知，可重试" } } } }
+```
+
+| 现象 | 处理 |
+|---|---|
+| `BRANCH_TYPE_UNRESOLVED` | 判别式的 `type` 不是已声明 Contract：先补 Contract |
+| `BRANCH_VALUE_OUT_OF_DOMAIN` | 取值不在 `states` 域内：修正取值，或补充状态域 |
+| `typeStateIndex` 里出现 `unreferenced` | 有状态值没有任何分支处理：确认是遗漏，还是该状态由别处处理 |
+| 想快速起草 | `draft_interfaces` 产出建议稿（`source:'drafted'`），审阅后合入；`compile --verify-source` 复核 |
+
 ## 3. 旧语法兼容（仅用于迁移）
 
 ```ts

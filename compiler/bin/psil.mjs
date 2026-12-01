@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import { compile, compileBundle } from '../src/compiler.mjs';
+import { draftBundleFile } from '../src/draft.mjs';
 import { runTests } from '../../testing/scripts/run.mjs';
 import { migrateProtocol } from '../src/migrator.mjs';
 import { read, write, writeRaw } from '../src/util.mjs';
@@ -20,7 +21,8 @@ const option = (name, fallback) => {
 
 if (!cmd || cmd === 'help' || cmd === '--help') {
   console.log(`PSIL v${'0.5.0'} 功能地图 CLI
-  psil compile <project.psil.json|project.bundle.json> [--out twin.json]
+  psil compile <project.psil.json|project.bundle.json> [--out twin.json] [--verify-source]
+  psil draft <project.bundle.json|project.psil.json> [--root dir] [--out draft.json] [--apply] [--no-candidates]
   psil verify <project.bundle.json> [--root <projectDir>]   # 执行 psil-tests 中的测试案例
   psil validate <project.psil.json>
   psil migrate <0.4-project.psil.json> [--out migration-draft.json]
@@ -36,6 +38,18 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
 if (cmd === 'verify') {
   const { report } = runTests({ bundlePath: file, projectRoot: option('root', undefined) });
   console.log(JSON.stringify({ out: file, protocol: report.protocol, summary: report.summary }, null, 2));
+} else if (cmd === 'draft') {
+  const apply = argv.includes('--apply');
+  const candidates = !argv.includes('--no-candidates');
+  const outPath = option('out', null);
+  const projectRoot = option('root', undefined);
+  const draft = draftBundleFile({ bundlePath: file, projectRoot, apply, outPath, options: { candidates } });
+  console.log(JSON.stringify({
+    version: draft.version, base: draft.base, astAvailable: draft.astAvailable,
+    stats: draft.stats, ...(draft.applied ? { applied: draft.applied } : {}),
+    ...(outPath ? { out: outPath } : {}),
+  }, null, 2));
+  if (!outPath && !apply) console.log(JSON.stringify(draft, null, 2));
 } else if (cmd === 'compile') {
   const input = read(file);
   const isBundle = input.kind === 'ProjectBundle';

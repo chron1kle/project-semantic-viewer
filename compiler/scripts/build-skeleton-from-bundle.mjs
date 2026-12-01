@@ -10,6 +10,17 @@ const twin = bundle.twin;
 
 const byStage = new Map();
 for (const b of twin.bindings || []) if (!byStage.has(b.stage)) byStage.set(b.stage, b);
+const symbolById = new Map((twin.implementationGraph?.symbols || []).map((s) => [s.id, s]));
+const symbolByFileName = new Map((twin.implementationGraph?.symbols || []).map((s) => [s.file + '#' + s.name, s]));
+const linkOf = (file, symbol, resolved) => {
+  const s = symbolById.get(resolved) || symbolByFileName.get(file + '#' + symbol) || null;
+  const link = { file, symbol, kind: 'function', language: 'typescript', selector: 'module.symbol' };
+  if (s?.line) link.line = s.line;
+  if (s?.endLine) link.endLine = s.endLine;
+  if (s?.signatureHash) link.signatureHash = s.signatureHash;
+  if (typeof s?.exported === 'boolean') link.exported = s.exported;
+  return link;
+};
 
 const interfaces = [];
 for (const scenario of protocol.scenarios || []) {
@@ -23,7 +34,7 @@ for (const scenario of protocol.scenarios || []) {
       name: st.name || b.symbolName,
       language: 'typescript',
       kind: b.role === 'implementedBy' ? 'function' : 'method',
-      links: [{ file, symbol, kind: 'function', language: 'typescript', selector: 'module.symbol' }],
+      links: [linkOf(file, symbol, b.symbol)],
       input: scenario.input || null,
       output: scenario.outcome || null,
       reads: st.reads || [], writes: st.writes || [], effects: st.effects || [],
@@ -44,7 +55,7 @@ for (const m of protocol.runtimeModules || []) {
       name: m.name + ' · ' + s.symbol,
       language: 'typescript',
       kind: 'runtime-module',
-      links: [{ file: s.file, symbol: s.symbol, kind: 'function', language: 'typescript', selector: 'module.symbol' }],
+      links: [linkOf(s.file, s.symbol, null)],
       modules: [m.id],
       stages: [],
       explain: m.explain || '',

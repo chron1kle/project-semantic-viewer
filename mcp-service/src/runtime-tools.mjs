@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { buildBrief, coverageMap, locate, diagnosticGroups, overviewTerritory } from './brief.mjs';
 
 const sessions = new Map();
 const COMPILER_SRC = path.resolve(import.meta.dirname, '../..', 'compiler', 'src');
@@ -41,9 +42,14 @@ function buildOverview(twin) {
       diagnostics: diagnostics.length,
     },
     diagnosticsBySeverity: bySeverity,
-    coverage: twin.coverage || null,
-    integrity: twin.integrity || null,
-    hint: '用 query_bundle 的 operation 下钻：features / scenarios / stages / runtime_modules / diagnostics / paths / search；接口骨架用 interfaces（列表）/ interface（单个详情）；深粒度用 granularity（覆盖率与热点）/ flow（Stage 方法内分支）/ symbol / branches / types / type',
+    diagnosticsDigest: diagnosticGroups(twin).slice(0, 6),
+    coverage: twin.coverage ? { ...twin.coverage, territory: overviewTerritory(twin) } : null,
+    integrity: twin.integrity ? {
+      protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash,
+      interfaceHash: twin.integrity.interfaceHash || null, artifactHash: twin.integrity.artifactHash,
+      semanticHashCount: Object.keys(twin.integrity.semanticHashes || {}).length,
+    } : null,
+    hint: '先用 brief 一次性获取项目全景（功能目录 / 模块 / 数据模型 / 盲区 / 缺口）；再用 features / scenario / stage 看链路，flow 看方法内分支，type 看数据类型的状态使用，locate 从关键词或代码位置反查，coverage_map 看盲区；diagnostics 已按 code+layer 分组；接口骨架用 interfaces / interface',
   };
 }
 
@@ -75,8 +81,13 @@ function granularityReport(twin) {
     conditionedCallees: (module.callees || []).filter((callee) => callee.condition).length,
     decisions: module.decisionCount || 0,
   })).filter((module) => module.conditionedCallers || module.conditionedCallees || module.decisions);
+  const unannotatedInterfaces = Object.values(twin.interfaces || {})
+    .filter((i) => !(i.branches || []).length && (i.links || []).length)
+    .map((i) => ({ id: i.id, name: i.name, link: `${i.links[0].file}#${i.links[0].symbol}` }));
   const hints = [];
-  if (!decisions.length) hints.push('没有抽取到任何 Decision：检查 tsconfig / trackedGlobs 是否覆盖源码，或项目确实没有条件分支。');
+  if (!decisions.length) hints.push(twin.build?.mode === 'skeleton'
+    ? '没有声明任何 branches：用 draft_interfaces 起草行为建议稿，补齐方法内的分支与类型状态判别。'
+    : '没有抽取到任何 Decision：检查 tsconfig / trackedGlobs 是否覆盖源码，或项目确实没有条件分支。');
   if (hotspots[0]?.decisionCount > 20) hints.push(`Stage ${hotspots[0].stage} 绑定方法含 ${hotspots[0].decisionCount} 个条件，考虑按业务结果拆 Scenario，或只对关键分支写 @psil.branch。`);
   if (thin.length) hints.push(`${thin.length} 个已绑定 Stage 的方法没有静态分支：确认这是薄适配函数，而不是 Stage 绑错了符号。`);
   if (unbound.length) hints.push(`${unbound.length} 个 Stage 没有绑定实现符号：补 @psil.symbol 或 annotationIndex。`);
@@ -86,9 +97,11 @@ function granularityReport(twin) {
     coverage: {
       branchCoverage: twin.coverage?.branchCoverage ?? null,
       typeLinkCoverage: twin.coverage?.typeLinkCoverage ?? null,
+      typeStateCoverage: twin.coverage?.typeStateCoverage ?? null,
     },
-    counts: { stages: stages.length, boundStages: bound.length, decisions: decisions.length, types: types.length, hotspots: hotspots.filter((item) => item.decisionCount).length },
+    counts: { stages: stages.length, boundStages: bound.length, decisions: decisions.length, types: types.length, hotspots: hotspots.filter((item) => item.decisionCount).length, unannotatedInterfaces: unannotatedInterfaces.length },
     hotspots: hotspots.slice(0, 12),
+    unannotatedInterfaces: unannotatedInterfaces.slice(0, 20),
     thinStages: thin.slice(0, 20),
     unboundStages: unbound.slice(0, 20),
     undocumentedTypes: undocumentedTypes.slice(0, 20),
@@ -274,6 +287,9 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
   let data;
   switch (operation) {
     case 'overview': data = buildOverview(twin); break;
+    case 'brief': data = buildBrief(twin, bundle); break;
+    case 'coverage_map': data = coverageMap(twin, args); break;
+    case 'locate': data = locate(twin, args); break;
     case 'granularity': data = granularityReport(twin); break;
     case 'features': data = q.query(twin, 'list_features', args); break;
     case 'feature': data = q.query(twin, 'explain_feature', { id, budget: limit }); break;
@@ -309,7 +325,7 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
       const sev = args.severity ? String(args.severity).toLowerCase() : null;
       const feature = args.feature || null;
       const rows = (twin.diagnostics || []).filter((d) => (!sev || d.severity === sev) && (!feature || d.feature === feature));
-      data = { total: rows.length, rows: rows.slice(0, Math.min(200, Number(args.limit) || 40)) };
+      data = { total: rows.length, groups: diagnosticGroups({ diagnostics: rows }), rows: rows.slice(0, Math.min(200, Number(args.limit) || 40)) };
       break;
     }
     case 'paths': {
@@ -336,7 +352,7 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
 }
 
 export const OPERATIONS = [
-  'overview', 'granularity', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage', 'flow', 'symbol',
+  'overview', 'brief', 'coverage_map', 'locate', 'granularity', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage', 'flow', 'symbol',
   'branches', 'types', 'type', 'interfaces', 'interface',
   'outcomes', 'outcome', 'runtime_modules', 'runtime_module', 'trace_module', 'module_contract',
   'contracts', 'contract', 'diagnostics', 'paths', 'evidence', 'slice', 'search', 'raw', 'sessions',

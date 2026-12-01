@@ -1,0 +1,71 @@
+{
+  "apiVersion": "psil.dev/v0.5",
+  "kind": "ProjectProtocol",
+  "project": {
+    "id": "project:behavior-verify",
+    "name": "行为起草与源码核对样本",
+    "root": "behavior-src",
+    "tsconfig": "tsconfig.json",
+    "trackedGlobs": ["src/**/*.ts"],
+    "excludedGlobs": []
+  },
+  "actors": [{ "id": "actor:user", "name": "用户" }],
+  "channels": [{ "id": "channel:http", "name": "HTTP" }],
+  "contracts": [
+    {
+      "id": "contract:bv/Order@1", "name": "Order", "kind": "input",
+      "typeRef": "src/order.ts#Order",
+      "fields": ["id", "status", "total", "note"],
+      "states": { "status": { "domain": ["draft", "submitted", "paid", "cancelled"] } }
+    },
+    {
+      "id": "contract:bv/Payment@1", "name": "Payment", "kind": "output",
+      "typeRef": "src/payment.ts#Payment",
+      "fields": ["status", "providerRef"],
+      "states": { "status": { "domain": ["authorized", "declined", "timedOut"] } }
+    }
+  ],
+  "resources": [],
+  "effects": [],
+  "features": [{
+    "id": "feature:bv/pay", "name": "支付校验与授权",
+    "actors": ["actor:user"], "channels": ["channel:http"],
+    "input": "contract:bv/Order@1",
+    "scenarios": ["scenario:bv/pay/run"],
+    "outcomes": ["outcome:bv/pay/ok"]
+  }],
+  "scenarios": [{
+    "id": "scenario:bv/pay/run", "name": "支付流程", "feature": "feature:bv/pay",
+    "trigger": { "type": "http", "operation": "POST /pay", "entry": { "file": "src/order.ts", "symbol": "assertPayable" } },
+    "context": {}, "input": "contract:bv/Order@1",
+    "stages": [
+      { "id": "stage:bv/pay/guard", "name": "守卫" },
+      { "id": "stage:bv/pay/authorize", "name": "授权", "after": "stage:bv/pay/guard" }
+    ],
+    "outcome": "outcome:bv/pay/ok"
+  }],
+  "outcomes": [{ "id": "outcome:bv/pay/ok", "name": "完成", "kind": "success", "externalOutput": { "httpStatus": 200 } }],
+  "interfaces": [
+    {
+      "id": "if:bv/Guard@1", "name": "订单守卫", "language": "typescript",
+      "links": [{ "file": "src/order.ts", "symbol": "assertPayable", "kind": "function", "language": "typescript", "line": 14, "endLine": 23 }],
+      "input": "contract:bv/Order@1", "stages": ["stage:bv/pay/guard"],
+      "branches": [{
+        "id": "status-switch", "kind": "switch", "condition": "order.status",
+        "discriminants": [{ "type": "contract:bv/Order@1", "member": "status", "op": "switch" }],
+        "arms": [
+          { "arm": "case 'submitted'", "values": ["submitted"], "exits": ["return"] },
+          { "arm": "case 'paid'", "values": ["paid"], "exits": [{ "kind": "throw", "errorType": "AlreadyPaidError" }] },
+          { "arm": "case 'draft'", "values": ["draft"], "exits": [{ "kind": "throw", "errorType": "NotSubmittedError" }] }
+        ]
+      }]
+    },
+    {
+      "id": "if:bv/Authorizer@1", "name": "支付授权", "language": "typescript",
+      "links": [{ "file": "src/payment.ts", "symbol": "authorizePayment", "kind": "function", "language": "typescript" }],
+      "input": "contract:bv/Order@1", "output": "contract:bv/Payment@1",
+      "stages": ["stage:bv/pay/authorize"]
+    }
+  ],
+  "annotationIndex": [], "runtimeModules": [], "views": []
+}

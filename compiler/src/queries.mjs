@@ -78,7 +78,10 @@ export function getStageFlow(t, args = {}) {
   const symbol = findSymbol(t, symbolArg || stage?.binding?.symbol);
   const symbolId = symbol?.id || symbolArg || stage?.binding?.symbol || null;
   if (!stage && !symbol) return null;
-  const decisions = symbolId ? decisionsForSymbol(t, symbolId) : [];
+  let decisions = symbolId ? decisionsForSymbol(t, symbolId) : [];
+  if (stage && decisions.some((decision) => (decision.stages || []).includes(stage.id))) {
+    decisions = decisions.filter((decision) => (decision.stages || []).includes(stage.id));
+  }
   const outgoing = symbolId ? callsForSymbol(t, symbolId, 'out') : [];
   const unresolved = outgoing.filter((call) => !call.targetSymbol);
   return {
@@ -96,7 +99,7 @@ export function getStageFlow(t, args = {}) {
     unresolvedCalls: unresolved,
     types: typesForSymbol(t, symbol),
     exits: symbol?.exits || [],
-    guarantee: decisions.length ? 'static-observed' : 'declared-only',
+    guarantee: decisions.length ? (decisions.every((decision) => decision.guarantee === 'declared-interface') ? 'declared-interface' : 'static-observed') : 'declared-only',
   };
 }
 
@@ -134,18 +137,25 @@ export function listBranches(t, args = {}) {
   const stage = args.stageId ? t.stages?.[args.stageId] : null;
   const symbolId = symbol?.id || stage?.binding?.symbol || null;
   const q = String(args.q || '').toLowerCase();
+  const typeQ = String(args.type || '').toLowerCase();
+  const valueQ = args.value === undefined || args.value === null ? null : String(args.value);
   const stages = stageIdsBySymbol(t);
   const names = new Map(implementationSymbols(t).map((item) => [item.id, item.name]));
   let rows = implementationDecisions(t);
   if (symbolId) rows = rows.filter((decision) => decision.symbol === symbolId);
-  if (q) rows = rows.filter((decision) => [decision.condition, decision.kind, decision.symbol, names.get(decision.symbol)]
+  if (q) rows = rows.filter((decision) => [decision.condition, decision.kind, decision.symbol, names.get(decision.symbol), decision.explain]
     .some((value) => String(value || '').toLowerCase().includes(q)));
+  if (typeQ) rows = rows.filter((decision) => (decision.discriminants || []).some((d) =>
+    [d.type, d.typeName].some((value) => String(value || '').toLowerCase().includes(typeQ))));
+  if (valueQ !== null) rows = rows.filter((decision) => (decision.discriminants || []).some((d) =>
+    (d.covers || d.values || []).map(String).includes(valueQ)));
   return rows.slice(0, Math.max(1, Math.min(400, Number(args.limit) || 80))).map((decision) => ({
     id: decision.id, symbol: decision.symbol, symbolName: names.get(decision.symbol) || null,
     kind: decision.kind, condition: decision.condition, line: decision.line, endLine: decision.endLine,
     depth: decision.depth, parent: decision.parent, parentArm: decision.parentArm,
     arms: (decision.arms || []).map((arm) => arm.arm), file: decision.file,
-    stages: stages.get(decision.symbol) || [], guarantee: decision.guarantee,
+    discriminants: (decision.discriminants || []).map((d) => ({ type: d.typeName, member: d.member, op: d.op, values: d.values, uncovered: d.uncovered })),
+    stages: decision.stages?.length ? decision.stages : stages.get(decision.symbol) || [], guarantee: decision.guarantee,
   }));
 }
 
@@ -156,6 +166,7 @@ export function listTypes(t, args = {}) {
   return rows.slice(0, Math.max(1, Math.min(300, Number(args.limit) || 80))).map((type) => ({
     id: type.id, name: type.name, kind: type.kind, file: type.file, line: type.line,
     doc: type.doc || null, memberCount: (type.members || []).length,
+    stateCount: Object.values(type.states || {}).reduce((sum, st) => sum + (st.domain || []).length, 0),
     usageCount: (type.usedBy || []).length, guarantee: type.guarantee,
   }));
 }
@@ -182,7 +193,19 @@ export function explainType(t, idOrName) {
     };
   });
   const relatedTypes = types.filter((other) => other.id !== type.id && (other.extends || []).some((base) => base.includes(type.name)));
-  return { ...type, usedBy, relatedTypes: relatedTypes.map((other) => ({ id: other.id, name: other.name, kind: other.kind })) };
+  const stateIndex = t.typeStateIndex?.[type.id] || null;
+  return {
+    ...type, usedBy,
+    stateUsage: stateIndex ? Object.fromEntries(Object.entries(stateIndex.members).map(([member, m]) => [member, {
+      domain: m.domain, meaning: m.meaning, referenced: m.referenced || [], unreferenced: m.unreferenced || [],
+      values: Object.fromEntries(Object.entries(m.values).map(([value, use]) => [value, {
+        reads: use.reads.map((r) => ({ decisionId: r.decisionId, interface: r.interface, op: r.op, stages: r.stages })),
+        writes: use.writes.map((w) => ({ decisionId: w.decisionId, arm: w.arm, interface: w.interface, stages: w.stages })),
+        ...(use.outOfDomain ? { outOfDomain: true } : {}),
+      }])),
+    }])) : null,
+    relatedTypes: relatedTypes.map((other) => ({ id: other.id, name: other.name, kind: other.kind })),
+  };
 }
 
 export function envelope(t, data, args = {}) {

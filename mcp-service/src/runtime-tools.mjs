@@ -33,6 +33,7 @@ function buildOverview(twin) {
       stages: count(twin.stages),
       outcomes: count(twin.outcomes),
       runtimeModules: count(twin.runtimeModules),
+      interfaces: count(twin.interfaces),
       contracts: count(twin.contracts),
       decisions: (twin.implementationGraph?.decisions || []).length,
       types: (twin.implementationGraph?.types || []).length,
@@ -42,7 +43,7 @@ function buildOverview(twin) {
     diagnosticsBySeverity: bySeverity,
     coverage: twin.coverage || null,
     integrity: twin.integrity || null,
-    hint: '用 query_bundle 的 operation 下钻：features / scenarios / stages / runtime_modules / diagnostics / paths / search；深粒度用 granularity（覆盖率与热点）/ flow（Stage 方法内分支）/ symbol / branches / types / type',
+    hint: '用 query_bundle 的 operation 下钻：features / scenarios / stages / runtime_modules / diagnostics / paths / search；接口骨架用 interfaces（列表）/ interface（单个详情）；深粒度用 granularity（覆盖率与热点）/ flow（Stage 方法内分支）/ symbol / branches / types / type',
   };
 }
 
@@ -93,6 +94,93 @@ function granularityReport(twin) {
     undocumentedTypes: undocumentedTypes.slice(0, 20),
     conditionedModules: moduleCondensed.slice(0, 12),
     hints,
+  };
+}
+
+function bareId(v) { return String(v || '').replace(/^if:/, ''); }
+
+function compactObject(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === null || v === undefined) continue;
+    if (Array.isArray(v) && !v.length) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+function interfaceContext(twin, bundle) {
+  const tests = new Map();
+  for (const r of bundle?.testReport?.results || []) tests.set(r.interface, r);
+  const guarantees = new Map();
+  for (const b of twin.bindings || []) {
+    if (!b.interface || !b.guarantee) continue;
+    if (!guarantees.has(b.interface)) guarantees.set(b.interface, new Set());
+    guarantees.get(b.interface).add(b.guarantee);
+  }
+  return { tests, guarantees };
+}
+
+function interfaceRow(inf, ctx) {
+  const test = ctx.tests.get(inf.id);
+  return compactObject({
+    id: inf.id, name: inf.name, kind: inf.kind, language: inf.language, explain: inf.explain,
+    input: inf.input, output: inf.output,
+    reads: inf.reads, writes: inf.writes, effects: inf.effects, failures: inf.failures,
+    stages: inf.stages, modules: inf.modules,
+    links: (inf.links || []).map((l) => l.file + '#' + l.symbol),
+    callsTo: (inf.calls || []).map((c) => c.to),
+    testRef: inf.testRef,
+    test: test ? { status: test.status, reason: test.reason || undefined } : undefined,
+    guarantee: [...(ctx.guarantees.get(inf.id) || [])],
+  });
+}
+
+function interfacesNote(twin) {
+  return '该 Twin 没有接口骨架（build.mode=' + (twin.build?.mode || 'unknown') + '，protocol.interfaces 为空）。AST 模式请用 stages / symbol / flow 查看实现单元。';
+}
+
+function listInterfaces(twin, bundle, args = {}) {
+  const all = Object.values(twin.interfaces || {});
+  const base = {
+    mode: twin.build?.mode || null,
+    testSummary: bundle?.testReport?.summary || twin.testReport?.summary || null,
+  };
+  if (!all.length) return { ...base, total: 0, interfaces: [], note: interfacesNote(twin) };
+  const needle = String(args.q || args.query || '').toLowerCase();
+  const matched = needle
+    ? all.filter((inf) => [inf.id, inf.name, inf.explain, ...(inf.links || []).map((l) => l.file + '#' + l.symbol), ...(inf.stages || [])]
+      .some((x) => String(x || '').toLowerCase().includes(needle)))
+    : all;
+  const offset = Math.max(0, Number(args.offset) || 0);
+  const count = Math.max(1, Math.min(500, Number(args.limit) || 100));
+  const ctx = interfaceContext(twin, bundle);
+  const page = matched.slice(offset, offset + count);
+  return {
+    ...base, total: all.length, matched: matched.length, offset, returned: page.length,
+    ...(offset + page.length < matched.length ? { nextOffset: offset + page.length } : {}),
+    interfaces: page.map((inf) => interfaceRow(inf, ctx)),
+  };
+}
+
+function explainInterface(twin, bundle, id) {
+  const all = Object.values(twin.interfaces || {});
+  if (!all.length) return { found: false, note: interfacesNote(twin) };
+  const rid = bareId(id);
+  const inf = all.find((x) => x.id === id || bareId(x.id) === rid);
+  if (!inf) return { found: false, id, hint: '用 operation=interfaces（可带 args.q）查看可用接口 ID' };
+  const ctx = interfaceContext(twin, bundle);
+  const test = ctx.tests.get(inf.id);
+  return {
+    found: true,
+    interface: inf,
+    summary: interfaceRow(inf, ctx),
+    inputContract: twin.contracts?.[inf.input] || null,
+    outputContract: twin.contracts?.[inf.output] || null,
+    calledBy: all.filter((x) => (x.calls || []).some((c) => bareId(c.to) === bareId(inf.id))).map((x) => x.id),
+    bindings: (twin.bindings || []).filter((b) => b.interface === inf.id)
+      .map((b) => ({ stage: b.stage, status: b.status, guarantee: b.guarantee, source: b.source })),
+    testResult: test || null,
   };
 }
 
@@ -179,7 +267,7 @@ function searchTwin(twin, q, limit = 20) {
 }
 
 export async function queryBundle({ sessionId, operation = 'overview', args = {}, budget = 20000 }) {
-  const { sid, twin } = sessionOf(sessionId);
+  const { sid, twin, bundle } = sessionOf(sessionId);
   const q = await loadQueries();
   const limit = Math.max(500, Math.min(200000, Number(budget) || 20000));
   const id = args.id || args.featureId || args.scenarioId || args.stageId || args.moduleId || null;
@@ -207,6 +295,8 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
     case 'branches': data = q.query(twin, 'list_branches', { ...args, symbol: args.symbol || id }); break;
     case 'types': data = q.query(twin, 'list_types', { ...args, q: args.q || args.query || id }); break;
     case 'type': data = q.query(twin, 'explain_type', { typeId: args.typeId || id, type: args.type }); break;
+    case 'interfaces': data = listInterfaces(twin, bundle, args); break;
+    case 'interface': data = explainInterface(twin, bundle, id); break;
     case 'outcomes': data = Object.values(twin.outcomes || {}); break;
     case 'outcome': data = twin.outcomes?.[id] || null; break;
     case 'runtime_modules': data = q.query(twin, 'list_runtime_modules', { budget: limit }); break;
@@ -247,7 +337,7 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
 
 export const OPERATIONS = [
   'overview', 'granularity', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage', 'flow', 'symbol',
-  'branches', 'types', 'type',
+  'branches', 'types', 'type', 'interfaces', 'interface',
   'outcomes', 'outcome', 'runtime_modules', 'runtime_module', 'trace_module', 'module_contract',
   'contracts', 'contract', 'diagnostics', 'paths', 'evidence', 'slice', 'search', 'raw', 'sessions',
 ];

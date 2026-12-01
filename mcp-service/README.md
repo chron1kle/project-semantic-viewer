@@ -12,8 +12,10 @@ MCP 服务：把 semantic-viewer 的编译能力与孪生图景查询暴露给 A
 | 项目适配 | `scaffold_bundle` | 生成 `project.bundle.json` 骨架 |
 | 项目适配 | `compile_bundle` | 编译并把 Twin 写回同一个 Bundle |
 | 项目适配 | `sync_project_bundle` | 主入口：生成或更新，最终返回 bundlePath |
+| 测试验证 | `verify_bundle` | 只执行目标项目 `psil-tests/` 案例，把 `testReport` 写回 Bundle，不编译 |
+| 测试验证 | `full_bundle` | 先 `verify_bundle` 再 `compile_bundle`，通过的接口升级为 `verified-by-test` |
 | 运行时 | `mount_bundle` | 加载 Bundle 到运行时会话 |
-| 运行时 | `query_bundle` | overview / 功能 / 场景 / 阶段 / 实现流 / 符号 / 分支 / 类型 / 模块 / 路径 / 诊断等查询 |
+| 运行时 | `query_bundle` | overview / 功能 / 场景 / 阶段 / 接口骨架 / 实现流 / 符号 / 分支 / 类型 / 模块 / 路径 / 诊断等查询 |
 | 运行时 | `unmount_bundle` | 显式解除挂载 |
 | 运行时 | `list_sessions` | 列出仍常驻的会话 |
 

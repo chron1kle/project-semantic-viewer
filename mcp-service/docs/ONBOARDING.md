@@ -79,7 +79,7 @@ ID 格式：`scenario:<域>/<功能名>/<场景名>`。
 
 推荐填写：`name`、`after`、`inputs`、`outputs`、`reads`、`writes`、`effects`、
 `failures`、`stateTransition`、`binding` 所需注释。边界越完整，`boundaryLevel` 越高，
-后续核对越有意义（见 `artifact` 与 `testing/DECISION.md` 的诚实边界）。
+后续核对越有意义（见 `artifact` 的诚实边界）。
 
 ### Outcome（结果）
 
@@ -98,7 +98,7 @@ export interface VersionOutputV1 { version: string; }
 
 骨架是“签名与边界的投影”，不是重新实现业务逻辑。
 目标语言不是 TS 时，把接口写进协议 `contracts` 的 `schema` 字段（JSON Schema 子集），
-再通过适配器对接真实实现；测试生成项目已搁置，骨架主要服务于审计与 Agent 核对。
+再通过适配器对接真实实现；测试案例不由工具自动生成，写法见 `get_guidance({topic:'testing'})`；骨架同时服务于审计、Agent 核对与测试案例链接（`testRef`）。
 
 ## 5. 第五步：添加注释并绑定真实符号
 
@@ -181,10 +181,11 @@ export async function authorizePayment(order, payments) { ... }
 验收问题：每个 Feature 是否有入口、每条 Scenario 是否有 Stage 链与 Outcome、
 每个 RuntimeModule 是否能回答“谁在什么条件下调用、输入来自哪里、输出去哪里、与什么状态联动”。
 
-## 9. 微观一致性核对（取代重复测试）
+## 9. 微观一致性核对与测试案例
 
-项目已决定搁置自动生成测试案例：孪生结构使每个方法在微观维度可审计。
-因此最终核对应围绕“实现是否与接口及注释对得上”：
+编译只读声明，不执行测试，也不自动生成测试逻辑。核对分两层。
+
+**静态核对**：孪生结构使每个方法在微观维度可审计，围绕“实现是否与接口及注释对得上”：
 
 1. `bindings[].status / guarantee / source` 与源码注释逐条核对；
 2. `contracts` 字段与函数签名核对；
@@ -194,6 +195,10 @@ export async function authorizePayment(order, payments) { ... }
 6. `integrity` hash 确认核对的是同一版本产物。
 
 结论只写 `declared-only / static-sliced`，没有 Trace 不写 `tested / runtime`。
+
+**测试案例**（接口骨架模式）：`testing/scripts/scaffold.mjs` 只产出带 TODO 的草稿，断言与调用方式由人或 Agent 按接口契约编写，
+放在目标项目 `psil-tests/`，接口用 `testRef` 链接；`verify_bundle` 执行案例并写 `testReport`，`compile_bundle` 只消费报告。
+案例全部通过的接口才升级为 `verified-by-test`；未链接或失败的保持 `declared-interface`。完整步骤见 `get_guidance({topic:'testing'})`。
 
 ## 10. 深粒度：从 Stage 下钻到方法内部
 

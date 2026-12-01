@@ -32,6 +32,13 @@ Windows 路径可用正斜杠；不要用反斜杠结尾。
 | `compile_bundle` | 编译 Bundle 并把 Twin 写回同一文件 |
 | `sync_project_bundle` | 主入口：生成或更新，返回 bundlePath |
 
+### 测试验证（执行测试案例，见 `get_guidance({topic:'testing'})`）
+
+| 工具 | 作用 |
+|---|---|
+| `verify_bundle` | 只执行目标项目 `psil-tests/` 案例，把 `testReport` 写回 Bundle，不编译 |
+| `full_bundle` | 先 `verify_bundle` 再 `compile_bundle`；失败用例不阻断编译，通过的接口升级为 `verified-by-test` |
+
 ### 运行时查询（挂载 / 查询 / 卸载）
 
 | 工具 | 作用 |
@@ -61,6 +68,7 @@ MCP 客户端在工具列表中即可看到。`list_sessions` 用于确认哪些
 
 `overview`（全景）、`granularity`（深粒度覆盖率 / 热点 / 缺口）、`features`、`feature`、`scenarios`、`scenario`、`stages`、`stage`、
 `flow`（Stage 方法内分支/调用/出口）、`symbol`、`branches`、`types`、`type`、
+`interfaces`（接口骨架列表）、`interface`（单个接口详情）、
 `outcomes`、`outcome`、`runtime_modules`、`runtime_module`、`trace_module`、
 `module_contract`、`contracts`、`contract`、`diagnostics`、`paths`、`evidence`、
 `slice`、`search`、`raw`、`sessions`。
@@ -68,11 +76,42 @@ MCP 客户端在工具列表中即可看到。`list_sessions` 用于确认哪些
 约定：
 
 - 需要具体对象时用 `args.id` 传完整 ID；`flow` 也可用 `args.stageId`，`symbol` / `branches` 用 `args.symbol`，`type` 用 `args.typeId`；
+- `interfaces` 返回接口骨架（`protocol.interfaces` 的投影）：`id` / `name` / `kind` / `language` / `explain` / `input` / `output` / `reads` / `writes` / `effects` / `failures` / `stages` / `modules` / `links`（`文件#符号`）/ `callsTo` / `testRef`，
+  以及 `test`（来自 Bundle 的 `testReport`）与 `guarantee`（来自绑定）；顶层带 `mode`、`total`、`testSummary`。
+  支持 `args.q`（匹配 id / name / explain / links / stages）、`args.limit`（默认 100，上限 500）、`args.offset`；有后续页时返回 `nextOffset`。
+  空字段会被省略。非骨架模式（`protocol.interfaces` 为空，即 AST 模式）返回 `total: 0` 与说明，不报错；
+- `interface` 用 `args.id` 取单个接口（可省略 `if:` 前缀），返回完整声明、`inputContract` / `outputContract`、`calledBy`、`bindings`、`testResult`；未命中返回 `found: false` 与提示；
+- `testReport` 的完整结果只在 ProjectBundle 文件里；挂载纯 Twin 文件时只有汇总，`test` 字段为空；
 - `diagnostics` 支持 `args.severity` 与 `args.limit`；
 - `search` 用 `args.q` 跨功能 / 场景 / 阶段 / 模块 / 契约 / 符号 / 类型 / 条件搜索；
 - `types` 支持 `args.q` 过滤；`type` 支持完整 ID 或类型名；
 - `raw` 用 `args.tool` 直接调用编译器原有查询工具；
 - `budget` 默认 20000 字符，上限 200000；超限返回 `truncated:true` 与预览，提示收窄查询。
+
+### 4.1 只读上手：已有 Bundle 时如何快速了解项目
+
+不读源码、不跑编译与测试，只用查询即可回答“项目有哪些功能与接口、质量与测试状况如何”：
+
+```text
+mount_bundle → overview（数量、coverage、diagnostics 分布、build）
+→ features →（按需）scenario / stage / contract / runtime_modules
+→ interfaces（接口骨架，q / limit / offset 收窄）→（按需）interface
+→ diagnostics（severity=error/warning）→ paths（声明与静态切片的偏差）
+→ unmount_bundle
+```
+
+### 4.2 判断 Bundle 是否过期
+
+`overview.build` 里与新鲜度相关的字段：
+
+| 字段 | 含义 |
+|---|---|
+| `generatedAt` | 编译时间 |
+| `mode` | `skeleton`（接口骨架）或 AST |
+| `sourceRevision` | AST 模式：`protocol.project.sourceRevision`，缺省取编译时 `git rev-parse HEAD`（`git:<sha>`），非 Git 目录为 `working-tree`；**骨架模式：`protocol.project.sourceRevision`，缺省固定为 `working-tree`，不会自动取 Git 提交** |
+
+因此骨架模式下 `sourceRevision` 通常无法直接比对 Git；可用 `generatedAt` 之后 `interfaces[].links[].file` 指向的文件是否有提交来粗判。
+精确核对链接是否仍与源码一致，需显式运行 `psil compile <bundle> --verify-source`。
 
 ## 5. 典型调用序列
 

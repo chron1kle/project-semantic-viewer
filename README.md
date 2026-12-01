@@ -59,12 +59,12 @@ npm run dev
 1. 调用 `sync_project_bundle` 传入项目目录，它会先分析结构；
 2. 项目尚未适配时，工具会返回 `needs-adaptation` 和引导文档，指导梳理对外功能、设计 Feature/Scenario/Stage/Outcome、给真实函数补 `@psil.stage` / `@psil.module` 注释；
 3. 完善后再次调用 `compile_bundle`，编译结果写回同一个 Bundle；
-4. 调用 `mount_bundle` 挂载文件，用 `query_bundle` 查询；`granularity` 看深粒度覆盖率与热点，`flow` / `symbol` / `branches` / `types` / `type` 下钻方法分支与对象类型；
+4. 调用 `mount_bundle` 挂载文件，用 `query_bundle` 查询；`interfaces` / `interface` 读取接口骨架（职责、输入输出、失败映射、源码链接、测试状态），`granularity` 看深粒度覆盖率与热点，`flow` / `symbol` / `branches` / `types` / `type` 下钻方法分支与对象类型；
 5. 不用了必须显式 `unmount_bundle`。
 
 也可以手动做：按 `protocol/` 下的规范编辑 Bundle 的 `protocol` 字段，在源码里加注释，然后在 `compiler/` 目录运行 `npm run compile` 编译示例，或用 CLI 编译自己的 Bundle。
 
-编译器自带的示例项目在 `compiler/example/`，运行 `npm test` 可以看到完整的 102 项验收；MCP 服务运行 `npm run test:mcp` 有 48 项验收。
+编译器自带的示例项目在 `compiler/example/`，运行 `npm test` 可以看到完整的 102 项验收；MCP 服务运行 `npm run test:mcp` 有 58 项验收。
 
 ## 它是怎么实现的
 
@@ -94,6 +94,6 @@ demo.bundle.json  根目录演示数据
 
 - 这份图谱保证的是**结构自洽与实现可审计**：声明、绑定、调用、路径、证据之间是否对得上。
 - 它不能单凭静态分析证明业务正确性、性能、安全或外部世界真实行为；没有测试与 Trace 的地方，诊断会如实标出缺口。
-- 项目已决定搁置“自动生成测试案例”的子项目：既然每个方法在微观维度已经可核对，再写一遍等价的结构测试意义不大。相关决策记录保留在本地 `testing/` 目录，但不随源码发布。
+- 项目不自动生成测试逻辑：`testing/` 模块只产出带 TODO 的案例草稿，断言与调用方式由人或 Agent 按接口契约编写；案例放在目标项目 `psil-tests/`，由 `verify` 实跑、`compile` 消费报告。没有通过的测试案例，接口保证等级只停留在 `declared-interface`。
 
 演示用的 `demo.bundle.json` 只是展示形态，不代表本仓库源码依赖该项目；发起新项目时请生成自己的 Bundle。

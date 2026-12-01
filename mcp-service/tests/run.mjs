@@ -140,6 +140,34 @@ const branches = await tool('query_bundle', { operation: 'branches', args: { sym
 ok(!branches.isError && branches.text.includes(firstDecision.condition), 'query_bundle branches 返回分支列表');
 const types = await tool('query_bundle', { operation: 'types' });
 ok(!types.isError && types.text.includes('[]'), 'query_bundle types 在无类型声明时返回空列表');
+const astInterfaces = await tool('query_bundle', { operation: 'interfaces' });
+const astInterfacesData = JSON.parse(astInterfaces.data.text);
+ok(!astInterfaces.isError && astInterfacesData.total === 0 && astInterfacesData.note.includes('没有接口骨架'), 'query_bundle interfaces 在 AST 模式返回空列表与说明而不是报错');
+
+const skeletonSrc = path.join(root, 'compiler', 'example', 'testing-case.bundle.json');
+const skeletonCopy = path.join(tmp, 'skeleton.bundle.json');
+const skeletonBundle = JSON.parse(fs.readFileSync(skeletonSrc, 'utf8'));
+for (const sc of skeletonBundle.protocol.scenarios) for (const st of sc.stages) st.name = st.name || st.id;
+fs.writeFileSync(skeletonCopy, JSON.stringify(skeletonBundle));
+const skeletonCompiled = await tool('compile_bundle', { bundlePath: skeletonCopy });
+ok(!skeletonCompiled.isError, 'compile_bundle 编译骨架模式 Bundle');
+const skeletonMounted = await tool('mount_bundle', { bundlePath: skeletonCopy, sessionId: 'skeleton' });
+ok(!skeletonMounted.isError && skeletonMounted.data.overview.counts.interfaces === 1, 'overview 返回接口骨架数量');
+const ifaces = await tool('query_bundle', { sessionId: 'skeleton', operation: 'interfaces' });
+const ifaceData = JSON.parse(ifaces.data.text);
+ok(ifaceData.mode === 'skeleton' && ifaceData.total === 1 && ifaceData.interfaces[0].id === 'if:v/Add@1', 'query_bundle interfaces 列出接口骨架');
+ok(ifaceData.interfaces[0].links[0] === 'add.test.mjs#run' && ifaceData.interfaces[0].testRef === 'psil-tests/add.test.mjs', 'interfaces 行包含 links 与 testRef');
+ok(ifaceData.interfaces[0].test?.status === 'passed' && ifaceData.testSummary?.passed === 1, 'interfaces 行与摘要带出 testReport 结果');
+const ifaceFiltered = await tool('query_bundle', { sessionId: 'skeleton', operation: 'interfaces', args: { q: 'no-such-thing' } });
+ok(JSON.parse(ifaceFiltered.data.text).matched === 0, 'interfaces 支持 q 过滤');
+const ifaceOne = await tool('query_bundle', { sessionId: 'skeleton', operation: 'interface', args: { id: 'v/Add@1' } });
+const ifaceOneData = JSON.parse(ifaceOne.data.text);
+ok(ifaceOneData.found === true && ifaceOneData.interface.id === 'if:v/Add@1' && ifaceOneData.testResult?.status === 'passed', 'query_bundle interface 返回单个接口详情（接受省略 if: 前缀的 ID）');
+ok(ifaceOneData.bindings.some((b) => b.guarantee === 'verified-by-test'), 'interface 详情带出绑定保证等级');
+const ifaceMissing = await tool('query_bundle', { sessionId: 'skeleton', operation: 'interface', args: { id: 'if:nope@1' } });
+ok(JSON.parse(ifaceMissing.data.text).found === false, 'interface 未命中时返回 found:false 与提示');
+await tool('unmount_bundle', { sessionId: 'skeleton' });
+
 const granularityGuide = await tool('get_guidance', { topic: 'granularity' });
 ok(!granularityGuide.isError && granularityGuide.data.content.includes('Decision') && granularityGuide.data.content.includes('TypeRecord'), 'get_guidance 返回实现细节层引导');
 const diag = await tool('query_bundle', { operation: 'diagnostics', args: { severity: 'warning', limit: 3 } });

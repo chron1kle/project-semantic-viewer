@@ -129,6 +129,7 @@ const tools = [
             q: { type: 'string' },
             query: { type: 'string' },
             limit: { type: 'number' },
+            offset: { type: 'number', description: 'operation=interfaces 分页起点' },
             stage: { type: 'string' },
             stageId: { type: 'string' },
             symbol: { type: 'string' },

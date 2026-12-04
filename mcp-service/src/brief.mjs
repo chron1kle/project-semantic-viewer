@@ -23,7 +23,44 @@ export function overviewTerritory(twin) {
   return {
     files: t.files, loc: t.loc, fileCoverage: t.fileCoverage, locCoverage: t.locCoverage,
     effectiveFileCoverage: t.effectiveFileCoverage, declaredOutOfScopeFiles: t.declaredOutOfScopeFiles,
-    hint: "详见 operation=coverage_map（按目录的建模覆盖与未映射文件）",
+    childBundleCount: (t.subBundles || []).length,
+    hint: "详见 operation=coverage_map（按目录的建模覆盖与未映射文件）；父+子 Bundle 的子目录覆盖已汇总到 subBundles",
+  };
+}
+
+export function hierarchyReport(twin, args = {}) {
+  const h = twin.bundleHierarchy;
+  if (!h) return {
+    available: false,
+    note: '该 Twin 不是父+子 Bundle 协调产物：在顶层 project.bundle.json 的 project.subBundles 中声明子 Bundle 后重新编译。',
+  };
+  const limit = Math.max(1, Math.min(200, Number(args.limit) || 60));
+  const rows = (h.flatSubBundles || []).slice(0, limit).map((x) => ({
+    id: x.id, name: x.name || null, path: x.path || null, role: x.role || null, status: x.status || null,
+    depth: x.depth, childCount: x.childCount || 0, featureCount: x.featureCount ?? null,
+    responsibilities: x.responsibilities || [], contracts: x.contracts || x.declaredContracts || [],
+    boundaries: x.boundaries || null,
+  }));
+  return {
+    available: true,
+    role: h.role,
+    root: h.root || null,
+    parentBundle: h.parentBundle || null,
+    subBundleCount: h.subBundleCount || 0,
+    totalDescendants: h.totalDescendants || 0,
+    subBundles: rows,
+    boundaryVerification: {
+      status: h.boundaryVerification?.status || null,
+      checkedLinks: h.boundaryVerification?.checkedLinks || 0,
+      sharedContracts: (h.boundaryVerification?.sharedContracts || []).slice(0, 20),
+      issues: (h.boundaryVerification?.issues || []).slice(0, 10),
+    },
+    discovery: h.discovery ? {
+      status: h.discovery.status || null, topLevelCount: h.discovery.topLevelCount || 0,
+      multiplePeerBundles: h.discovery.multiplePeerBundles || false, recommendation: h.discovery.recommendation || null,
+    } : null,
+    ...(h.territory ? { territory: h.territory } : {}),
+    hint: '父级只保留职责与边界声明，不复制子级实现细节；需要看某个子 Bundle 的内部行为时，单独 mount_bundle 它的产物。',
   };
 }
 
@@ -83,6 +120,7 @@ export function buildBrief(twin, bundle) {
     unmappedDirs: territory.byDir.filter((d) => d.fileCoverage < 0.2 && d.files >= 2 && d.declared?.status !== 'out-of-scope')
       .slice(0, 12).map((d) => ({ dir: d.dir, files: d.files, loc: d.loc, mappedFiles: d.mappedFiles, declared: d.declared || undefined })),
     declared: territory.declared,
+    childBundles: territory.subBundles || [],
     warning: '未映射目录在图景中不存在：不要据此推断“项目没有这类功能”，需要回到源码确认。',
   } : { note: 'Twin 没有 territory（编译时项目根不可访问）。重新在源码旁运行 compile 可生成。' };
 
@@ -106,6 +144,7 @@ export function buildBrief(twin, bundle) {
       features: features.length, scenarios: scenarios.length, stages: stages.length, outcomes: Object.keys(outcomes).length,
       runtimeModules: modules.length, interfaces: Object.keys(twin.interfaces || {}).length, contracts: Object.keys(twin.contracts || {}).length,
     },
+    hierarchy: hierarchyReport(twin),
     features: featureRows,
     runtimeModules: modules,
     dataModel,
@@ -142,6 +181,7 @@ export function coverageMap(twin, args = {}) {
     unmappedTop: q ? t.unmappedTop.filter((f) => lower(f.file).includes(q)) : t.unmappedTop,
     declared: t.declared,
     linkedFilesMissingOnDisk: t.linkedFilesMissingOnDisk,
+    subBundles: t.subBundles || [],
   };
 }
 

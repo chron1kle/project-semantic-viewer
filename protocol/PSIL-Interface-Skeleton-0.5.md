@@ -5,7 +5,7 @@
 
 ## 1. 启用方式
 
-在协议的 `protocol` 顶层加入 `interfaces` 数组即可。编译器检测到非空 `interfaces` 时**默认走骨架模式**：
+在协议的 `protocol` 顶层加入 `interfaces` 数组即可。编译器检测到非空 `interfaces`，或检测到 `protocol.project.subBundles` 非空（父 + 子 Bundle 的顶层协调 Bundle）时，**默认走骨架模式**：
 
 - 不扫描源码，不建 AST，不生成 12 万条 facts；
 - 符号、绑定、证据、路径全部来自接口声明；
@@ -63,10 +63,11 @@ node bin/psil.mjs compile project.bundle.json --verify-source
 | 模式 | 触发条件 | 证据来源 | 保证等级 |
 |---|---|---|---|
 | 骨架（默认） | `interfaces` 非空 | 接口声明 | `declared-interface` |
-| AST | 无 `interfaces` | TypeScript 7 AST 事实 | `symbol-resolved` / `name-resolved` |
+| 协调 Bundle（骨架） | `interfaces` 为空但 `project.subBundles` 非空；`features / scenarios / outcomes` 保持空数组 | 父子层级与边界声明 | Twin 带 `bundleHierarchy` 摘要，不产生功能级证据 |
+| AST | 无 `interfaces` 且无 `project.subBundles` | TypeScript 7 AST 事实 | `symbol-resolved` / `name-resolved` |
 | 骨架 + 校验 | `--verify-source` | 接口 + 源码核对 | 校验后可升级 |
 
-骨架模式适合表达“我们对系统的理解”；AST 模式适合自动发现“代码实际做了什么”。两者不混用保证等级。
+骨架模式适合表达“我们对系统的理解”；AST 模式适合自动发现“代码实际做了什么”。两者不混用保证等级。协调 Bundle 的层级字段与诊断码见 `PSIL-Bundle-Hierarchy-0.5.md`。
 
 ## 5. 示例
 

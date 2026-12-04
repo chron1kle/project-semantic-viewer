@@ -88,6 +88,8 @@ const guideIndex = await tool('get_guidance', { topic: 'all' });
 ok(guideIndex.data.docs.length >= 10, 'get_guidance all 返回文档索引');
 const interfacesGuide = await tool('get_guidance', { topic: 'interfaces' });
 ok(!interfacesGuide.isError && interfacesGuide.data.content.includes('Interface'), 'get_guidance interfaces 返回接口骨架规范');
+const hierarchyGuide = await tool('get_guidance', { topic: 'hierarchy' });
+ok(!hierarchyGuide.isError && hierarchyGuide.data.content.includes('subBundles'), 'get_guidance hierarchy 返回父+子 Bundle 规范');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'psil-mcp-'));
 fs.mkdirSync(path.join(tmp, 'src'), { recursive: true });
@@ -112,6 +114,35 @@ ok(bundle.kind === 'ProjectBundle' && bundle.compilerConfig.tsconfig && Array.is
 
 const compiledEmpty = await tool('compile_bundle', { bundlePath });
 ok(!compiledEmpty.isError && compiledEmpty.data.status === 'needs-protocol', '空协议时 compile_bundle 返回 needs-protocol 而不是编造产物');
+
+const coordDir = path.join(tmp, 'coordinator');
+const emptyProtocol = (id, extra = {}) => ({
+  apiVersion: 'psil.dev/v0.5', kind: 'ProjectProtocol', project: { id, ...(extra.project || {}) },
+  hierarchy: [], actors: [], channels: [], contracts: [], resources: [], effects: [],
+  features: [], scenarios: [], outcomes: [], annotationIndex: [], runtimeModules: [], views: [], ...extra,
+});
+const wrapBundle = (protocol) => ({ kind: 'ProjectBundle', apiVersion: 'psil.dev/v0.5', bundleVersion: '0.5.0', protocol, twin: null, integrity: null });
+const coordPath = path.join(coordDir, 'project.bundle.json');
+fs.mkdirSync(path.join(coordDir, 'a'), { recursive: true });
+fs.mkdirSync(path.join(coordDir, 'b'), { recursive: true });
+fs.writeFileSync(coordPath, JSON.stringify(wrapBundle(emptyProtocol('project:root', {
+  project: { id: 'project:root', name: 'Coordinator', subBundles: [
+    { id: 'project:a', path: 'a/project.bundle.json', role: 'ui', responsibilities: ['UI'] },
+    { id: 'project:b', path: 'b/project.bundle.json', role: 'api', responsibilities: ['API'] },
+  ] },
+}))));
+for (const name of ['a', 'b']) fs.writeFileSync(path.join(coordDir, name, 'project.bundle.json'), JSON.stringify(wrapBundle(emptyProtocol('project:' + name))));
+const coordCompiled = await tool('compile_bundle', { bundlePath: coordPath });
+ok(!coordCompiled.isError && coordCompiled.data.status === 'compiled' && coordCompiled.data.mode === 'skeleton', 'compile_bundle 接受零功能但声明 subBundles 的顶层协调 Bundle');
+ok(coordCompiled.data.bundleHierarchy?.role === 'coordinator' && coordCompiled.data.bundleHierarchy.subBundleCount === 2, 'compile_bundle 返回 bundleHierarchy 摘要');
+await tool('mount_bundle', { bundlePath: coordPath, sessionId: 'coordinator' });
+const hierarchyQuery = await tool('query_bundle', { sessionId: 'coordinator', operation: 'hierarchy' });
+const hierarchyData = JSON.parse(hierarchyQuery.data.text);
+ok(!hierarchyQuery.isError && hierarchyData.available && hierarchyData.subBundles.length === 2 && hierarchyData.subBundles[0].role === 'ui', 'query_bundle hierarchy 返回子 Bundle 树');
+const coordBrief = await tool('query_bundle', { sessionId: 'coordinator', operation: 'brief' });
+const coordBriefData = JSON.parse(coordBrief.data.text);
+ok(coordBriefData.hierarchy?.available && coordBriefData.hierarchy.subBundleCount === 2, 'brief 内嵌父子 Bundle 摘要');
+await tool('unmount_bundle', { sessionId: 'coordinator' });
 
 const mounted = await tool('mount_bundle', { bundlePath: realBundle });
 ok(!mounted.isError && mounted.data.sessionId === 'default', 'mount_bundle 挂载真实 Bundle');

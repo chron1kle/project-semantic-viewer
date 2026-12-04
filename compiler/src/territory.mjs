@@ -9,7 +9,7 @@ const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|cs|rb|php|swift|c|
 const MAX_FILES = 60000;
 const MAX_BYTES = 2 * 1024 * 1024;
 
-function listFiles(base) {
+function listFiles(base, excludeDirs = []) {
   const out = [];
   const stack = [''];
   while (stack.length && out.length < MAX_FILES) {
@@ -18,7 +18,9 @@ function listFiles(base) {
     try { entries = fs.readdirSync(path.join(base, rel), { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
       const next = rel ? rel + '/' + e.name : e.name;
-      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.psil-')) stack.push(next); } else out.push(next);
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.psil-') && !excludeDirs.some((d) => next === d || next.startsWith(d + '/'))) stack.push(next);
+      } else out.push(next);
     }
   }
   return out.sort();
@@ -41,12 +43,12 @@ const featureOfStage = (protocol) => {
   return map;
 };
 
-export function buildTerritory({ protocol, base, bindings = [] }) {
+export function buildTerritory({ protocol, base, bindings = [], excludeDirs = [] }) {
   if (!base || !fs.existsSync(base) || !fs.statSync(base).isDirectory()) return null;
   const project = protocol.project || {};
   const tracked = (project.trackedGlobs || []).map(glob);
   const excluded = (project.excludedGlobs || []).map(glob);
-  const all = listFiles(base);
+  const all = listFiles(base, excludeDirs);
   const files = tracked.length
     ? all.filter((f) => tracked.some((r) => r.test(f)) && !excluded.some((r) => r.test(f)))
     : all.filter((f) => SOURCE_EXT.test(f) && !excluded.some((r) => r.test(f)));
@@ -147,5 +149,69 @@ export function buildTerritory({ protocol, base, bindings = [] }) {
     declared: declared.map((t) => ({ dir: t.dir, role: t.role || null, status: t.status || 'modeled', note: t.note || null })),
     linkedFilesMissingOnDisk: missingLinks.slice(0, 20),
     note: tracked.length ? 'universe = project.trackedGlobs minus excludedGlobs' : 'universe = source files by extension (no trackedGlobs declared)',
+  };
+}
+
+// Parent + child bundles: roll child coverage into the coordinator's territory so
+// child directories are not reported as unmapped blind spots of the parent.
+export function withHierarchyTerritory({ territory, hierarchy, base }) {
+  if (!hierarchy?.subBundleCount) return territory;
+  const children = hierarchy.subBundles || [];
+  const summaries = [];
+  const extraDirs = [];
+  let addFiles = 0, addLoc = 0, addMappedFiles = 0, addMappedLoc = 0;
+  const ratio = (a, b) => (b ? Number((a / b).toFixed(4)) : null);
+
+  for (const child of children) {
+    const childPath = child.resolvedPath;
+    const childDir = childPath ? path.dirname(childPath) : null;
+    let childTerritory = null;
+    if (childPath && fs.existsSync(childPath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(childPath, 'utf8'));
+        const protocol = raw.protocol || raw;
+        childTerritory = raw.twin?.coverage?.territory
+          || buildTerritory({ protocol, base: childDir, bindings: [] });
+      } catch { /* an unreadable child is reported by hierarchy validation, not here */ }
+    }
+    summaries.push({
+      id: child.id, name: child.name || null, path: child.path || null, role: child.role || null,
+      status: child.status || null, featureCount: child.featureCount ?? null,
+      hasTerritory: Boolean(childTerritory),
+      files: childTerritory?.files ?? null, mappedFiles: childTerritory?.mappedFiles ?? null,
+      fileCoverage: childTerritory?.fileCoverage ?? null,
+    });
+    if (!childTerritory) continue;
+    addFiles += childTerritory.files || 0;
+    addLoc += childTerritory.loc || 0;
+    addMappedFiles += childTerritory.mappedFiles || 0;
+    addMappedLoc += childTerritory.mappedLoc || 0;
+    const relDir = base && childDir ? slash(path.relative(base, childDir)) : null;
+    const prefix = relDir && relDir !== '.' && relDir !== '..' ? relDir + '/' : '';
+    for (const row of childTerritory.byDir || []) {
+      extraDirs.push({ ...row, dir: prefix + row.dir, subBundle: child.id });
+    }
+  }
+
+  const files = (territory?.files || 0) + addFiles;
+  const loc = (territory?.loc || 0) + addLoc;
+  const mappedFiles = (territory?.mappedFiles || 0) + addMappedFiles;
+  const mappedLoc = (territory?.mappedLoc || 0) + addMappedLoc;
+  const declaredOutOfScopeFiles = territory?.declaredOutOfScopeFiles || 0;
+  const byDir = [...(territory?.byDir || []), ...extraDirs].slice(0, 60);
+  return {
+    ...(territory || {}),
+    files, loc, mappedFiles, mappedLoc,
+    fileCoverage: ratio(mappedFiles, files),
+    locCoverage: ratio(mappedLoc, loc),
+    effectiveFileCoverage: ratio(mappedFiles, files - declaredOutOfScopeFiles),
+    declaredOutOfScopeFiles,
+    byDir,
+    dirCount: byDir.length,
+    unmappedTop: territory?.unmappedTop || [],
+    declared: territory?.declared || [],
+    linkedFilesMissingOnDisk: territory?.linkedFilesMissingOnDisk || [],
+    subBundles: summaries,
+    note: (territory?.note ? territory.note + '；' : '') + '父+子 Bundle 模式：subBundles 汇总子目录覆盖，子级实现仍以子 Bundle 为准。',
   };
 }

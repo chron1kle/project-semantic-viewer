@@ -48,7 +48,7 @@
 
 - `psil verify` 调用本模块的 `run.mjs`，只执行测试案例，产出 `testReport`；
 - `psil compile` 只读 `testReport`，把通过的证据升级为 `verified-by-test`；
-- MCP 提供三种模式：`compile` / `verify` / `all`（先验证再编译）。
+- MCP 提供三个工具：`compile_bundle`（编译）、`verify_bundle`（只验证）、`full_bundle`（先验证再编译）。
 
 ## 目录
 
@@ -60,4 +60,4 @@ testing/
   templates/         各语言案例模板
 ```
 
-本模块不进入根 `dist` 构建；它是开发期工作流工具，运行期由编译器与 MCP 调用 `scripts/run.mjs`。
+本模块随根 `npm run build` 一并构建到 `dist/testing/`（含 README、GUIDE、scripts、templates）；它是开发期工作流工具，运行期由编译器与 MCP 调用 `scripts/run.mjs`。

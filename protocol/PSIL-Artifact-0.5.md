@@ -10,8 +10,10 @@ features, scenarios, stages, outcomes,
 actors, channels, contracts, resources, effects, entrypoints,
 paths, diagnostics, coverage, integrity,
 implementationGraph{symbols,calls,references,facts,decisions,types},
-bindings, evidence, claims, files, hierarchy, views
+bindings, evidence, claims, files, hierarchy, bundleHierarchy, views
 ```
+
+Twin 顶层字段 `bundleHierarchy` 记录父 + 子 Bundle 索引：`role`（`coordinator` / `child` / `hybrid` / `standalone`）、`root`、`parentBundle`、`subBundleCount`、`totalDescendants`、`subBundles[]`、`flatSubBundles[]`、`boundaryVerification`、`discovery`；与目录归属树 `hierarchy` 是两个不同字段。层级诊断码见 `PSIL-Bundle-Hierarchy-0.5.md`。
 
 `features/scenarios/stages/outcomes` 是默认查询入口；`implementationGraph` 与 `files/hierarchy`
 仍然保留，但只在第四层「实现证据」中访问。`decisions` 与 `types` 构成实现细节层：

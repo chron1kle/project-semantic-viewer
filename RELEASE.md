@@ -43,10 +43,13 @@ node compiler/bin/psil.mjs map <bundle> view:features
 
 把 `mcp-service/.mcp.json` 里的 `<项目根>` 替换为本机解压后的实际路径，再把内容复制到你的 MCP 客户端配置。
 
-工具分两组：
+工具共 12 个，分三组：
 
-- 项目适配：`inspect_project`、`get_guidance`、`scaffold_bundle`、`compile_bundle`、`sync_project_bundle`；
+- 项目适配与起草：`inspect_project`、`get_guidance`、`scaffold_bundle`、`draft_interfaces`、`compile_bundle`、`sync_project_bundle`；
+- 测试验证：`verify_bundle`、`full_bundle`；
 - 运行时查询：`mount_bundle`、`query_bundle`（先读 `brief` 获取全景与盲区）、`unmount_bundle`、`list_sessions`。
+
+支持父 + 子 Bundle：顶层协调 Bundle 用 `project.subBundles` 索引子 Bundle，子 Bundle 用 `project.parentBundle` 回指。`compile_bundle` 返回 `bundleHierarchy` 摘要；挂载后可用 `query_bundle operation=hierarchy` 查看层级、边界与同级发现，`brief` 也带 hierarchy 摘要。规范见 `protocol/PSIL-Bundle-Hierarchy-0.5.md`。
 
 挂载后的 Bundle 会常驻运行时，不再使用时必须显式调用 `unmount_bundle`。详细用法见 `mcp-service/README.md`。
 

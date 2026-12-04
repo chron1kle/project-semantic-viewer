@@ -1,16 +1,25 @@
 import { diag, stableIds } from './util.mjs';
 import { checkProtocol } from './schema.mjs';
 import { detectStageCycles } from './paths.mjs';
+import { isCoordinatorProtocol, validateBundleHierarchy } from './hierarchy.mjs';
 
 function contractId(x) {
   if (!x) return null;
   return typeof x === 'string' ? x : x.contract || x.id || null;
 }
 
-export function validateModel({ protocol, bindings = [], stages = {}, paths = {}, entrypoints = [] }) {
+export function validateModel({ protocol, bindings = [], stages = {}, paths = {}, entrypoints = [], bundlePath = null, hierarchyResult = null }) {
   const d = [];
+  const coordinator = isCoordinatorProtocol(protocol);
   for (const error of checkProtocol(protocol)) {
     d.push(diag('SCHEMA_INVALID', 'error', error, { condition: 'PROTOCOL_SCHEMA', responsibility: 'protocol-author' }));
+  }
+  if (!coordinator && !(protocol.features || []).length) {
+    d.push(diag('SCHEMA_INVALID', 'error', '$.features: expected at least 1 items for non-coordinator protocol', { condition: 'PROTOCOL_SCHEMA', responsibility: 'protocol-author' }));
+  }
+  const resolvedHierarchy = hierarchyResult || (bundlePath || coordinator || protocol.project?.parentBundle ? validateBundleHierarchy({ protocol, bundlePath }) : null);
+  if (resolvedHierarchy?.diagnostics?.length) {
+    d.push(...resolvedHierarchy.diagnostics);
   }
   const featureIds = new Set((protocol.features || []).map((f) => f.id));
   const scenarioIds = new Set((protocol.scenarios || []).map((s) => s.id));
@@ -121,7 +130,7 @@ export function severityCount(diagnostics) {
 export function uniqueDiagnostics(list) {
   const seen = new Set();
   return list.filter((x) => {
-    const key = [x.code, x.feature, x.scenario, x.stage, x.outcome, x.layer, ...stableIds(x.stages || [])].join('|');
+    const key = [x.code, x.feature, x.scenario, x.stage, x.outcome, x.layer, x.scope || '', x.path || '', ...(x.scope || x.path ? [x.message || ''] : []), ...stableIds(x.stages || [])].join('|');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

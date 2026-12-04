@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildBrief, coverageMap, locate, diagnosticGroups, overviewTerritory } from './brief.mjs';
+import { buildBrief, coverageMap, locate, diagnosticGroups, overviewTerritory, hierarchyReport } from './brief.mjs';
 
 const sessions = new Map();
 const COMPILER_SRC = path.resolve(import.meta.dirname, '../..', 'compiler', 'src');
@@ -44,12 +44,18 @@ function buildOverview(twin) {
     diagnosticsBySeverity: bySeverity,
     diagnosticsDigest: diagnosticGroups(twin).slice(0, 6),
     coverage: twin.coverage ? { ...twin.coverage, territory: overviewTerritory(twin) } : null,
+    hierarchy: twin.bundleHierarchy ? {
+      role: twin.bundleHierarchy.role,
+      subBundleCount: twin.bundleHierarchy.subBundleCount,
+      totalDescendants: twin.bundleHierarchy.totalDescendants,
+      boundaryStatus: twin.bundleHierarchy.boundaryVerification?.status || null,
+    } : null,
     integrity: twin.integrity ? {
       protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash,
       interfaceHash: twin.integrity.interfaceHash || null, artifactHash: twin.integrity.artifactHash,
       semanticHashCount: Object.keys(twin.integrity.semanticHashes || {}).length,
     } : null,
-    hint: '先用 brief 一次性获取项目全景（功能目录 / 模块 / 数据模型 / 盲区 / 缺口）；再用 features / scenario / stage 看链路，flow 看方法内分支，type 看数据类型的状态使用，locate 从关键词或代码位置反查，coverage_map 看盲区；diagnostics 已按 code+layer 分组；接口骨架用 interfaces / interface',
+    hint: '先用 brief 一次性获取项目全景（功能目录 / 模块 / 数据模型 / 盲区 / 缺口）；再用 features / scenario / stage 看链路，flow 看方法内分支，type 看数据类型的状态使用，locate 从关键词或代码位置反查，coverage_map 看盲区；diagnostics 已按 code+layer 分组；接口骨架用 interfaces / interface；父+子 Bundle 用 hierarchy 看顶层协调与子 Bundle 树',
   };
 }
 
@@ -288,6 +294,7 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
   switch (operation) {
     case 'overview': data = buildOverview(twin); break;
     case 'brief': data = buildBrief(twin, bundle); break;
+    case 'hierarchy': data = hierarchyReport(twin, args); break;
     case 'coverage_map': data = coverageMap(twin, args); break;
     case 'locate': data = locate(twin, args); break;
     case 'granularity': data = granularityReport(twin); break;
@@ -352,7 +359,7 @@ export async function queryBundle({ sessionId, operation = 'overview', args = {}
 }
 
 export const OPERATIONS = [
-  'overview', 'brief', 'coverage_map', 'locate', 'granularity', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage', 'flow', 'symbol',
+  'overview', 'brief', 'hierarchy', 'coverage_map', 'locate', 'granularity', 'features', 'feature', 'scenarios', 'scenario', 'stages', 'stage', 'flow', 'symbol',
   'branches', 'types', 'type', 'interfaces', 'interface',
   'outcomes', 'outcome', 'runtime_modules', 'runtime_module', 'trace_module', 'module_contract',
   'contracts', 'contract', 'diagnostics', 'paths', 'evidence', 'slice', 'search', 'raw', 'sessions',

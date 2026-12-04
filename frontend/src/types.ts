@@ -1,6 +1,77 @@
 export type Dict<T> = Record<string, T>;
 
-export type ViewId = 'features' | 'feature-chain' | 'stage' | 'flow' | 'types' | 'evidence' | 'runtime';
+export type ViewId = 'features' | 'feature-chain' | 'stage' | 'flow' | 'types' | 'evidence' | 'runtime' | 'hierarchy';
+
+/** Parent/child bundle coordination data emitted by the compiler (kept loose for forward compatibility). */
+export interface BundleRef {
+  id?: string | null;
+  name?: string | null;
+  path?: string | null;
+  resolvedPath?: string | null;
+  [key: string]: any;
+}
+
+export interface BundleParentRef extends BundleRef {
+  role?: string | null;
+  exists?: boolean;
+}
+
+export interface BundleChild extends BundleRef {
+  declaredId?: string | null;
+  role?: string | null;
+  responsibilities?: any[];
+  boundaries?: Record<string, any> | any[] | null;
+  declaredContracts?: string[];
+  nonGoals?: any[];
+  status?: string | null;
+  depth?: number;
+  featureCount?: number;
+  features?: Array<{ id?: string; name?: string }>;
+  contracts?: string[];
+  childCount?: number;
+  subBundles?: BundleChild[];
+}
+
+export interface BundleBoundaryIssue {
+  code?: string;
+  severity?: string;
+  source?: string;
+  target?: string;
+  ref?: string;
+  file?: string;
+  boundary?: string;
+  message?: string;
+  [key: string]: any;
+}
+
+export interface BundleVerification {
+  status?: string | null;
+  checkedLinks?: number;
+  sharedContracts?: string[];
+  issues?: BundleBoundaryIssue[];
+  [key: string]: any;
+}
+
+export interface BundleDiscovery {
+  rootDir?: string;
+  status?: string | null;
+  topLevelCount?: number;
+  recommendation?: Record<string, any> | null;
+  [key: string]: any;
+}
+
+export interface BundleHierarchy {
+  role?: string | null;
+  root?: BundleRef | null;
+  parentBundle?: BundleParentRef | null;
+  subBundleCount?: number;
+  totalDescendants?: number;
+  subBundles?: BundleChild[];
+  flatSubBundles?: BundleChild[];
+  boundaryVerification?: BundleVerification | null;
+  discovery?: BundleDiscovery | null;
+  [key: string]: any;
+}
 
 export interface NavState {
   view: ViewId;
@@ -287,4 +358,5 @@ export interface Twin {
   entrypoints?: { scenarios?: any[] };
   interfaces?: Dict<any>;
   testReport?: any;
+  bundleHierarchy?: BundleHierarchy | null;
 }

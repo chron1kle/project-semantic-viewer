@@ -35,6 +35,18 @@ function decisionsNote(total: number, shown: number): string {
 }
 
 export function buildGraph(twin: Twin, index: TwinIndex, view: NavState['view'], focus: Focus): GraphData {
+  if (view === 'hierarchy') {
+    const hierarchy = twin.bundleHierarchy;
+    if (!hierarchy) {
+      return { nodes: [], edges: [], note: 'Bundle 层级：当前 Twin 缺少 bundleHierarchy，请先编译声明了 project.subBundles 的顶层协调 Bundle。' };
+    }
+    const rootLabel = hierarchy.root?.name || hierarchy.root?.id || '未命名 Bundle';
+    return {
+      nodes: [], edges: [],
+      note: `Bundle 层级：${rootLabel} · ${hierarchy.subBundleCount ?? 0} 个直接子 Bundle · ${hierarchy.totalDescendants ?? 0} 个后代 · 边界校验 ${hierarchy.boundaryVerification?.status || 'unknown'}。`,
+    };
+  }
+
   if (view === 'features') {
     const nodes: GraphNode[] = [];
     const edges: GraphEdge[] = [];

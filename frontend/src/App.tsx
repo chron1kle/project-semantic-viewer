@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { GraphCanvas } from './components/GraphCanvas';
 import { Inspector } from './components/Inspector';
+import { HierarchyView } from './components/HierarchyView';
 
 interface HistoryEntry { nav: NavState; selectedId: string | null; }
 const INITIAL_NAV: NavState = { view: 'features' };
@@ -68,6 +69,7 @@ export default function App() {
   }, [twin, firstFeature, firstStage, firstModule]);
 
   const autoSelect = useCallback((next: NavState): string | null => {
+    if (next.view === 'hierarchy') return null;
     if (next.view === 'feature-chain') return next.feature || null;
     if (next.view === 'stage') return next.stage || null;
     if (next.view === 'flow') return next.symbol || next.stage || null;
@@ -283,16 +285,20 @@ export default function App() {
           sidebarCollapsed={sidebarCollapsed}
         />
         {error && <div className="error-banner"><strong>导入失败：</strong>{error}<button onClick={() => setError(null)}>关闭</button></div>}
-        <GraphCanvas
-          key={twin.build?.generatedAt || fileName || 'twin'}
-          layout={graph.layout}
-          selectedId={selectedId}
-          fitToken={fitToken}
-          centerId={selectedId}
-          centerNonce={centerNonce}
-          onSelect={setSelectedId}
-          onOpen={openEntity}
-        />
+        {nav.view === 'hierarchy'
+          ? <HierarchyView twin={twin} />
+          : (
+            <GraphCanvas
+              key={twin.build?.generatedAt || fileName || 'twin'}
+              layout={graph.layout}
+              selectedId={selectedId}
+              fitToken={fitToken}
+              centerId={selectedId}
+              centerNonce={centerNonce}
+              onSelect={setSelectedId}
+              onOpen={openEntity}
+            />
+          )}
       </main>
       {index && <Inspector twin={twin} index={index} selectedId={selectedId} onOpen={openEntity} onView={(view, patch) => navigate({ view, ...(patch || {}) })} />}
       {dragging && <div className="drop-overlay"><div>松开以导入 Twin / Bundle JSON</div></div>}

@@ -15,6 +15,7 @@ const TOPICS = {
   'stage-annotations': path.join(PROTOCOL_DIR, 'PSIL-Stage-Annotations-0.5.md'),
   'runtime-modules': path.join(PROTOCOL_DIR, 'PSIL-Runtime-Modules-0.5.md'),
   interfaces: path.join(PROTOCOL_DIR, 'PSIL-Interface-Skeleton-0.5.md'),
+  hierarchy: path.join(PROTOCOL_DIR, 'PSIL-Bundle-Hierarchy-0.5.md'),
   granularity: path.join(PROTOCOL_DIR, 'PSIL-Implementation-Details-0.5.md'),
   behavior: path.join(PROTOCOL_DIR, 'PSIL-Behavior-Declaration-0.5.md'),
   draft: fs.existsSync(path.join(ROOT, 'compiler', 'docs', 'DRAFT-AND-VERIFY.md')) ? path.join(ROOT, 'compiler', 'docs', 'DRAFT-AND-VERIFY.md') : path.join(path.dirname(ROOT), 'compiler', 'docs', 'DRAFT-AND-VERIFY.md'),

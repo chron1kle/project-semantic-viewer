@@ -252,6 +252,36 @@ kbd{background:#1a2943;border:1px solid #2b3d5e;border-bottom-width:2px;border-r
 .primary{width:100%;margin-top:10px;background:#1d4ed8;border:0;border-radius:8px;padding:7px;color:white;font-size:12px}
 .primary:hover{background:#2563eb}
 
+/* ---------- bundle hierarchy ---------- */
+.hierarchy-panel{flex:1;min-height:0;overflow:auto;padding:14px 18px 28px;background:#0a1120;background-image:radial-gradient(#22304d 1px,transparent 1px);background-size:26px 26px}
+.hierarchy-panel .inspector-card{max-width:1080px;background:#0f1a2eee}
+.hierarchy-empty{max-width:560px;margin:12vh auto;padding:26px;background:#111c30;border:1px solid var(--line);border-radius:14px;text-align:center;box-shadow:0 24px 70px #0006}
+.hierarchy-empty-mark{font-size:32px;color:var(--accent);margin-bottom:8px}
+.hierarchy-empty h2{font-size:16px;margin:0 0 12px}
+.hierarchy-empty p{color:var(--muted);font-size:12px;line-height:1.7}
+.hierarchy-empty code,.hierarchy-hint code{color:#a5c8ff}
+.hierarchy-hint{padding:10px}
+.bundle-tree{display:flex;flex-direction:column;gap:6px}
+.bundle-node{border:1px solid var(--line);border-radius:9px;background:#0e1829;overflow:hidden}
+.bundle-node.bundle-node-missing,.bundle-node.bundle-node-cycle,.bundle-node.bundle-node-invalid{border-color:#7f1d35}
+.bundle-node.bundle-node-uncompiled{border-color:#713f12}
+.bundle-node-head{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;background:#111d33}
+.bundle-node-head::-webkit-details-marker{display:none}
+.bundle-node-head:hover{background:#172747}
+.bundle-caret{color:var(--accent);display:inline-block;transition:transform .15s}
+.bundle-node[open]>.bundle-node-head .bundle-caret{transform:rotate(90deg)}
+.bundle-node-head strong{font-size:12px}
+.bundle-node-role{color:var(--muted);font-size:10px}
+.bundle-node-head small{color:#64748b;font-size:9px;margin-left:auto;word-break:break-all}
+.bundle-node-body{padding:9px 12px 12px;border-top:1px solid #1c2942}
+.bundle-node-body .kv>div{grid-template-columns:92px 1fr}
+.bundle-path{margin-bottom:8px;word-break:break-all}
+.bundle-list{margin:0;padding-left:18px;font-size:11px;color:#cbd8ef}
+.bundle-list li{margin-bottom:2px}
+.bundle-boundary{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start;margin-bottom:4px;font-size:11px}
+.bundle-boundary>span{color:var(--muted)}
+.bundle-node-body .bundle-tree{margin-top:10px;padding-left:10px;border-left:1px dashed #2b3d5e}
+
 /* ---------- overlays ---------- */
 .drop-overlay,.loading-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#050912cc;backdrop-filter:blur(3px);color:#dce9ff;font-size:14px}
 .drop-overlay div{border:2px dashed var(--accent);border-radius:18px;padding:34px 52px;background:#0d1a2ecc}

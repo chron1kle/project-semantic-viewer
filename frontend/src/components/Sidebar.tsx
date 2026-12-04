@@ -23,6 +23,7 @@ const views: Array<{ id: ViewId; icon: string }> = [
   { id: 'types', icon: '▤' },
   { id: 'evidence', icon: '⛏' },
   { id: 'runtime', icon: '⬡' },
+  { id: 'hierarchy', icon: '⌘' },
 ];
 
 interface SearchHit { id: string; label: string; kind: string; sub?: string; }

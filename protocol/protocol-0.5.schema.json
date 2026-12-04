@@ -25,6 +25,31 @@
           "type": "array",
           "description": "目录级盲区声明：哪些目录已建模、计划建模或明确不在范围内",
           "items": { "type": "object", "required": ["dir"], "properties": { "dir": { "type": "string" }, "role": { "type": "string" }, "status": { "enum": ["modeled", "planned", "out-of-scope"] }, "note": { "type": "string" } } }
+        },
+        "subBundles": {
+          "type": "array",
+          "description": "父级协调 Bundle 声明的子 Bundle 列表（低耦合职责与边界声明，不复制子 Bundle 内部实现细节）",
+          "items": { "$ref": "#/definitions/subBundleRef" }
+        },
+        "coordinates": {
+          "type": "array",
+          "description": "subBundles 的别名：父级协调 Bundle 声明的子 Bundle 列表",
+          "items": { "$ref": "#/definitions/subBundleRef" }
+        },
+        "parentBundle": {
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "id": { "type": "string" },
+                "path": { "type": "string" },
+                "role": { "type": "string" }
+              }
+            }
+          ],
+          "description": "子 Bundle 声明的父级协调 Bundle 相对路径或引用对象"
         }
       }
     },
@@ -51,7 +76,6 @@
     "effects": { "type": "array", "items": { "type": "object", "required": ["id"] } },
     "features": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "required": ["id", "name", "actors", "channels", "input", "scenarios", "outcomes"],
@@ -70,7 +94,6 @@
     },
     "scenarios": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "required": ["id", "name", "feature", "trigger", "context", "input", "stages", "outcome"],
@@ -90,7 +113,6 @@
     },
     "outcomes": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "required": ["id", "name", "kind", "externalOutput"],
@@ -280,6 +302,34 @@
         "sampled": { "type": "boolean" },
         "file": { "type": "string" },
         "line": { "type": "number" }
+      }
+    },
+    "subBundleRef": {
+      "type": "object",
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "type": "string", "description": "子 Bundle 项目 ID（如 project:frontend）" },
+        "name": { "type": "string" },
+        "path": { "type": "string", "description": "子 Bundle 相对父 Bundle 所在目录的路径（如 frontend/project.bundle.json 或 frontend）" },
+        "role": { "type": "string", "description": "子 Bundle 在整体系统中的职责角色" },
+        "responsibilities": { "type": "array", "items": { "type": "string" }, "description": "核心职责清单" },
+        "boundaries": {
+          "oneOf": [
+            { "type": "array", "items": { "type": "string" } },
+            {
+              "type": "object",
+              "properties": {
+                "owns": { "type": "array", "items": { "type": "string" } },
+                "consumes": { "type": "array", "items": { "type": "string" } },
+                "exposes": { "type": "array", "items": { "type": "string" } },
+                "forbidden": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          ],
+          "description": "边界声明：拥有范围、对外暴露、依赖消费或禁止越界约定"
+        },
+        "contracts": { "type": "array", "items": { "type": "string" }, "description": "跨子 Bundle 共享或交互的契约 ID" },
+        "nonGoals": { "type": "array", "items": { "type": "string" }, "description": "明确不承担的非目标" }
       }
     }
   }

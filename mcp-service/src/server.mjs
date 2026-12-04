@@ -21,12 +21,12 @@ const tools = [
   },
   {
     name: 'get_guidance',
-    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / granularity / behavior / draft / interfaces / diagnostics / artifact / schema / twin-schema / all。',
+    description: '返回协议规范与适配引导文档全文。topic 可选：onboarding / bundle / annotations / operations / testing / protocol / stage-annotations / runtime-modules / granularity / behavior / draft / interfaces / hierarchy / diagnostics / artifact / schema / twin-schema / all。',
     inputSchema: {
       type: 'object',
       required: ['topic'],
       properties: {
-        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'granularity', 'behavior', 'draft', 'interfaces', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
+        topic: { type: 'string', enum: ['onboarding', 'bundle', 'annotations', 'operations', 'testing', 'protocol', 'stage-annotations', 'runtime-modules', 'granularity', 'behavior', 'draft', 'interfaces', 'hierarchy', 'diagnostics', 'artifact', 'schema', 'twin-schema', 'all'] },
       },
     },
     handler: async (a) => readDoc(a.topic),

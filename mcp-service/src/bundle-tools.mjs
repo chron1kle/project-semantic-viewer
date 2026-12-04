@@ -23,12 +23,13 @@ export async function fullBundleTool({ bundlePath, projectRoot }) {
 }
 
 async function loadCompiler() {
-  const [compiler, util, schema] = await Promise.all([
+  const [compiler, util, schema, hierarchy] = await Promise.all([
     import(pathToFileURL(path.join(COMPILER_SRC, 'compiler.mjs')).href),
     import(pathToFileURL(path.join(COMPILER_SRC, 'util.mjs')).href),
     import(pathToFileURL(path.join(COMPILER_SRC, 'schema.mjs')).href),
+    import(pathToFileURL(path.join(COMPILER_SRC, 'hierarchy.mjs')).href),
   ]);
-  return { compiler, util, schema };
+  return { compiler, util, schema, hierarchy };
 }
 
 const DEFAULT_TSCONFIG = {
@@ -164,16 +165,17 @@ export async function scaffoldBundle({ projectDir, projectId, name, force = fals
 }
 
 export async function compileBundleTool({ bundlePath, verifySource = false }) {
-  const { compiler, schema } = await loadCompiler();
+  const { compiler, schema, hierarchy } = await loadCompiler();
   const p = path.resolve(String(bundlePath || ''));
   if (!fs.existsSync(p)) throw new Error('bundle 文件不存在: ' + p);
   const bundle = JSON.parse(fs.readFileSync(p, 'utf8'));
   if (bundle.kind !== 'ProjectBundle') throw new Error('文件不是 ProjectBundle: ' + p);
-  if (!(bundle.protocol?.features || []).length) {
+  const coordinator = hierarchy.isCoordinatorProtocol(bundle.protocol);
+  if (!(bundle.protocol?.features || []).length && !coordinator) {
     return {
       status: 'needs-protocol',
       bundlePath: p,
-      reason: 'protocol.features 为空，不能编译出有意义的功能地图',
+      reason: 'protocol.features 为空且未声明 project.subBundles，不能编译出有意义的功能地图',
       guidance: readDoc('onboarding'),
       next: ['get_guidance onboarding', '完善 protocol 与 @psil 注释', '再次 compile_bundle'],
     };
@@ -193,7 +195,14 @@ export async function compileBundleTool({ bundlePath, verifySource = false }) {
     bundlePath: p,
     bytes: fs.statSync(p).size,
     formatVersion: twin.formatVersion,
+    mode: twin.build?.mode || 'skeleton',
     coverage: twin.coverage,
+    ...(twin.bundleHierarchy ? { bundleHierarchy: {
+      role: twin.bundleHierarchy.role,
+      subBundleCount: twin.bundleHierarchy.subBundleCount,
+      totalDescendants: twin.bundleHierarchy.totalDescendants,
+      boundaryStatus: twin.bundleHierarchy.boundaryVerification?.status || null,
+    } } : {}),
     ...(twin.sourceCheck ? { sourceCheck: twin.sourceCheck } : {}),
     diagnostics: {
       total: twin.diagnostics.length,

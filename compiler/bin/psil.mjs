@@ -6,6 +6,7 @@ import { runTests } from '../../testing/scripts/run.mjs';
 import { migrateProtocol } from '../src/migrator.mjs';
 import { read, write, writeRaw } from '../src/util.mjs';
 import { checkProtocol } from '../src/schema.mjs';
+import { validateBundleHierarchy } from '../src/hierarchy.mjs';
 import { query, TOOLS } from '../src/queries.mjs';
 import { buildView, mermaid, renderFeature, renderHtml } from '../src/maps.mjs';
 
@@ -24,7 +25,7 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
   psil compile <project.psil.json|project.bundle.json> [--out twin.json] [--verify-source]
   psil draft <project.bundle.json|project.psil.json> [--root dir] [--out draft.json] [--apply] [--no-candidates]
   psil verify <project.bundle.json> [--root <projectDir>]   # 执行 psil-tests 中的测试案例
-  psil validate <project.psil.json>
+  psil validate <project.psil.json|project.bundle.json>
   psil migrate <0.4-project.psil.json> [--out migration-draft.json]
   psil features|explain|scenarios|scenario|stage|paths|impact|edit-contract|slice|runtime-modules|runtime-module|runtime-contract|diagnostics <twin.json> [id]
   psil symbol|flow|branches|types|type <twin.json> [id|query]
@@ -58,12 +59,17 @@ if (cmd === 'verify') {
   const out = option('out', isBundle ? file : 'project-twin.json');
   if (isBundle) { input.twin = twin; fs.writeFileSync(out, JSON.stringify(input)); } else write(out, twin);
   const errors = twin.diagnostics.filter((d) => d.severity === 'error').length;
-  console.log(JSON.stringify({ out, formatVersion: twin.formatVersion, mode: twin.build?.mode || 'ast', coverage: twin.coverage, diagnostics: twin.diagnostics.length, errors, integrity: { protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash } }, null, 2));
+  const hierarchyDiagnostics = twin.diagnostics.filter((d) => ['MULTIPLE_TOP_LEVEL_BUNDLES', 'SUB_BUNDLE_MISSING', 'SUB_BUNDLE_CYCLE', 'SUB_BUNDLE_INVALID', 'SIBLING_BOUNDARY_UNDECLARED', 'SIBLING_BOUNDARY_VIOLATION', 'SIBLING_OWNERSHIP_OVERLAP', 'SIBLING_CONTRACT_AMBIGUITY', 'PARENT_BUNDLE_MISSING', 'PARENT_BUNDLE_MISMATCH', 'SUB_BUNDLE_ID_MISMATCH'].includes(d.code));
+  console.log(JSON.stringify({ out, formatVersion: twin.formatVersion, mode: twin.build?.mode || 'ast', coverage: twin.coverage, diagnostics: twin.diagnostics.length, errors, ...(twin.bundleHierarchy ? { bundleHierarchy: { role: twin.bundleHierarchy.role, subBundleCount: twin.bundleHierarchy.subBundleCount, totalDescendants: twin.bundleHierarchy.totalDescendants, boundaryStatus: twin.bundleHierarchy.boundaryVerification?.status, discoveryStatus: twin.bundleHierarchy.discovery?.status || null } } : {}), ...(hierarchyDiagnostics.length ? { hierarchyDiagnostics } : {}), integrity: { protocolHash: twin.integrity.protocolHash, featureModelHash: twin.integrity.featureModelHash } }, null, 2));
   if (errors) process.exitCode = 1;
 } else if (cmd === 'validate') {
   const loaded = read(file);
-  const errors = checkProtocol(loaded.kind === 'ProjectBundle' ? loaded.protocol : loaded);
-  console.log(JSON.stringify({ valid: errors.length === 0, errors }, null, 2));
+  const protocol = loaded.kind === 'ProjectBundle' ? loaded.protocol : loaded;
+  const schemaErrors = checkProtocol(protocol);
+  const { hierarchy, diagnostics: hierarchyDiagnostics } = validateBundleHierarchy({ protocol, bundlePath: file });
+  const hierarchyErrors = hierarchyDiagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code}: ${d.message}`);
+  const errors = [...schemaErrors, ...hierarchyErrors];
+  console.log(JSON.stringify({ valid: errors.length === 0, errors, hierarchy, hierarchyDiagnostics }, null, 2));
   if (errors.length) process.exitCode = 1;
 } else if (cmd === 'migrate') {
   const draft = migrateProtocol(file);

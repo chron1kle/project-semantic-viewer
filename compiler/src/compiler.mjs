@@ -9,10 +9,11 @@ import { parseAnnotations, parseModuleAnnotations } from './annotations.mjs';
 import { buildSkeletonFacts, skeletonAnnotationIndex, skeletonEvidence, skeletonEntrypoints, skeletonSlices, SKELETON_EXTRACTOR } from './skeleton.mjs';
 import { buildSkeletonBehavior, applySymbolPatches, narrativeStats, DECLARED } from './behavior.mjs';
 import { verifySource } from './verify-source.mjs';
-import { buildTerritory } from './territory.mjs';
+import { buildTerritory, withHierarchyTerritory } from './territory.mjs';
 import { declaredOrder, comparePath, pathEvidence } from './paths.mjs';
 import { validateModel, uniqueDiagnostics } from './validator.mjs';
 import { checkTwin } from './schema.mjs';
+import { isCoordinatorProtocol, validateBundleHierarchy } from './hierarchy.mjs';
 
 const COMPILER_VERSION = '0.5.0';
 const labelOf = (id) => String(id || '').split(':').pop();
@@ -22,10 +23,14 @@ function revisionOf(base) {
   catch { return 'working-tree'; }
 }
 
-function safeTerritory({ protocol, protocolPath, bindings }) {
+function safeTerritory({ protocol, protocolPath, bindings, hierarchy = null }) {
   try {
     const base = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
-    return buildTerritory({ protocol, base, bindings });
+    const childDirs = (hierarchy?.subBundles || []).map((child) => child.resolvedPath
+      ? slash(path.relative(base, path.dirname(child.resolvedPath)))
+      : null).filter((dir) => dir && dir !== '.' && !dir.startsWith('..'));
+    const territory = buildTerritory({ protocol, base, bindings, excludeDirs: childDirs });
+    return withHierarchyTerritory({ territory, hierarchy, base });
   } catch { return null; }
 }
 
@@ -496,7 +501,8 @@ function makeCoverage(protocol, stages, bindings, paths, slices, decisions = [],
   };
 }
 
-function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport = null }) {
+function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport = null, hierarchyResult = null }) {
+  const effectiveBundlePath = options.bundlePath || protocolPath;
   const skeletonProtocol = {
     ...protocol,
     annotationIndex: [...(protocol.annotationIndex || []), ...skeletonAnnotationIndex(protocol)],
@@ -587,8 +593,10 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
     })) };
   }
 
+  const resolvedHierarchy = hierarchyResult || validateBundleHierarchy({ protocol: skeletonProtocol, bundlePath: effectiveBundlePath });
   const diagnostics = uniqueDiagnostics(validateModel({
     protocol: skeletonProtocol, bindings, stages: stageObjects, paths, entrypoints: entrypoints.scenarios,
+    bundlePath: effectiveBundlePath, hierarchyResult: resolvedHierarchy,
   }));
   for (const m of Object.values(runtimeModules)) {
     for (const issue of m.diagnostics) diagnostics.push(diag(issue.code, issue.severity, issue.message, { condition: 'RUNTIME_MODULE', scope: m.id }));
@@ -609,7 +617,7 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
   coverage.typeStateCoverage = behavior.typeStateCoverage.ratio;
   coverage.typeStates = behavior.typeStateCoverage;
   coverage.narrativeCoverage = narrativeStats(skeletonProtocol);
-  coverage.territory = safeTerritory({ protocol: skeletonProtocol, protocolPath, bindings });
+  coverage.territory = safeTerritory({ protocol: skeletonProtocol, protocolPath, bindings, hierarchy: resolvedHierarchy?.hierarchy || null });
   coverage.evidenceScale = {
     features: (skeletonProtocol.features || []).length,
     scenarios: (skeletonProtocol.scenarios || []).length,
@@ -664,7 +672,7 @@ function compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark,
     typeStateIndex: behavior.typeStateIndex,
     interfaces: Object.fromEntries((skeletonProtocol.interfaces || []).map((x) => [x.id, x])),
     runtimeModules, bindings, evidence, claims,
-    hierarchy: skeletonProtocol.hierarchy || [], files: {}, views: skeletonProtocol.views || [],
+    hierarchy: skeletonProtocol.hierarchy || [], bundleHierarchy: resolvedHierarchy.hierarchy, files: {}, views: skeletonProtocol.views || [],
   };
   twin.testReport = testReport ? { summary: testReport.summary, generatedAt: testReport.generatedAt } : null;
   twin.integrity.artifactHash = sha(JSON.stringify({ ...twin, integrity: { ...twin.integrity, artifactHash: null } }));
@@ -677,13 +685,14 @@ export function compile(manifest, options = {}) {
   const profile = process.env.PSIL_PROFILE === '1';
   const mark = (name) => { if (profile) console.error('[psil-profile] ' + name + ' +' + (Date.now() - startedAt) + 'ms'); };
   const protocolPath = path.resolve(manifest);
+  const effectiveBundlePath = options.bundlePath || protocolPath;
   const protocol = read(protocolPath);
   if (protocol.kind === 'ProjectBundle') return compileBundle(protocolPath, options);
-  const skeletonMode = (protocol.interfaces || []).length > 0;
+  const skeletonMode = (protocol.interfaces || []).length > 0 || isCoordinatorProtocol(protocol);
   const testReport = options.testReport || (protocol.kind === 'ProjectBundle' ? protocol.testReport : null) || null;
   if (skeletonMode) {
-    const skeletonTwin = compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport });
-    if (options.verifySource) {
+    const skeletonTwin = compileFromSkeleton({ protocolPath, protocol, options, startedAt, mark, testReport, hierarchyResult: validateBundleHierarchy({ protocol, bundlePath: effectiveBundlePath }) });
+    if (options.verifySource && (protocol.interfaces || []).length > 0) {
       const verifyBase = path.resolve(path.dirname(protocolPath), protocol.project?.root || '.');
       const checked = verifySource({ protocol, twin: skeletonTwin, base: verifyBase });
       if (checked.upgrades?.length) {
@@ -829,7 +838,8 @@ export function compile(manifest, options = {}) {
     };
   }
 
-  const diagnostics = uniqueDiagnostics(validateModel({ protocol, bindings, stages: stageObjects, paths, entrypoints: entrypoints.scenarios }));
+  const resolvedHierarchy = validateBundleHierarchy({ protocol, bundlePath: effectiveBundlePath });
+  const diagnostics = uniqueDiagnostics(validateModel({ protocol, bindings, stages: stageObjects, paths, entrypoints: entrypoints.scenarios, bundlePath: effectiveBundlePath, hierarchyResult: resolvedHierarchy }));
   for (const m of Object.values(runtimeModules)) {
     for (const issue of m.diagnostics) diagnostics.push(diag(issue.code, issue.severity, issue.message, { condition: 'RUNTIME_MODULE', scope: m.id }));
   }
@@ -860,7 +870,7 @@ export function compile(manifest, options = {}) {
   }
 
   const coverage = makeCoverage(protocol, stageObjects, bindings, paths, slices, decisions, codeTypes);
-  coverage.territory = safeTerritory({ protocol, protocolPath, bindings });
+  coverage.territory = safeTerritory({ protocol, protocolPath, bindings, hierarchy: resolvedHierarchy?.hierarchy || null });
   coverage.evidenceScale = {
     ...coverage.evidenceScale,
     trackedFiles: files.length,
@@ -932,6 +942,7 @@ export function compile(manifest, options = {}) {
     bindings, evidence, claims,
     files: fileObjects,
     hierarchy: protocol.hierarchy || [],
+    bundleHierarchy: resolvedHierarchy.hierarchy,
     views: protocol.views || [
       { id: 'view:features', kind: 'features' },
       { id: 'view:feature-chain', kind: 'feature-chain' },
@@ -964,7 +975,7 @@ export function compileBundle(bundlePath, options = {}) {
     fs.writeFileSync(tsconfigPath, JSON.stringify(sourceTsconfig, null, 2));
     const tempProtocol = { ...protocol, project: { ...(protocol.project || {}), root: '.', tsconfig: path.basename(tsconfigPath) } };
     fs.writeFileSync(protocolPath, JSON.stringify(tempProtocol));
-    const twin = compile(protocolPath, { ...options, testReport: bundle.testReport || null });
+    const twin = compile(protocolPath, { ...options, bundlePath: bundlePathResolved, testReport: bundle.testReport || null });
     twin.build.protocol = path.basename(bundlePathResolved);
     twin.build.compilerConfigHash = canonicalHash(bundle.compilerConfig || {});
     twin.integrity.protocolHash = canonicalHash(protocol);

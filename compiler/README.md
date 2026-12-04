@@ -20,7 +20,6 @@ npm run compile
 node bin/psil.mjs compile example/skeleton-project.psil.json   # 骨架模式（不读源码）
 node bin/psil.mjs draft example/behavior-verify.psil.json [--apply]  # AST 起草 branches / discriminants / states（详见 docs/DRAFT-AND-VERIFY.md）
 node bin/psil.mjs compile example/behavior-verify.psil.json --verify-source  # 核对骨架声明与源码是否一致
-node bin/psil.mjs adapters                                       # 查看支持语言
 node bin/psil.mjs verify example/testing-case.bundle.json   # 执行独立测试案例
 node bin/psil.mjs flow example/project-twin.json stage:ordering/submit-order/validate-cart
 node bin/psil.mjs symbol example/project-twin.json "ts:src/order.ts#validateCart"
@@ -39,6 +38,8 @@ npm run build           # 复制到 ../dist/compiler/
   ├─ protocol                  # Feature / Scenario / Stage / RuntimeModule 声明
   └─ twin                      # 编译后 Twin（含 implementationGraph、证据、路径、诊断）
 ```
+
+多 Bundle 项目改用父 + 子结构：顶层协调 Bundle 的 `protocol.project.subBundles` 索引各子 Bundle，子 Bundle 用 `project.parentBundle` 回指；协调 Bundle 的 `features / scenarios / outcomes` 保持空数组。每个 Bundle 仍是单文件，规范见 `../protocol/PSIL-Bundle-Hierarchy-0.5.md`。
 
 `project.psil.json` 是声明（输入），`project-twin.json` 是编译结果（输出）；二者是依赖关系。
 Bundle 把它们放在同一物理文件里，但逻辑上仍保持输入 / 输出分离，避免互相覆盖时丢失声明。

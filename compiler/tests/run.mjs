@@ -1,8 +1,10 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { compile } from '../src/compiler.mjs';
+import { compile, compileBundle } from '../src/compiler.mjs';
+import { validateBundleHierarchy } from '../src/hierarchy.mjs';
 import { migrateProtocol } from '../src/migrator.mjs';
 import { parseAnnotations } from '../src/annotations.mjs';
 import { checkTwin } from '../src/schema.mjs';
@@ -198,6 +200,38 @@ ok(byType.length === 1 && byType[0].discriminants[0].member === 'status', 'list_
 const typeDetail = query(behaviorTwin, 'explain_type', { typeId: 'Payment' }).data;
 ok(typeDetail.stateUsage.status.values.authorized.reads.length === 1 && typeDetail.stateUsage.status.referenced.includes('declined'), 'explain_type 返回状态值使用情况');
 ok(query(behaviorTwin, 'list_types', {}).data.find((t) => t.name === 'Order').stateCount === 4, 'list_types 汇总状态数');
+
+const hierarchyTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'psil-hierarchy-'));
+const emptyProtocol = (id, extra = {}) => ({
+  apiVersion: 'psil.dev/v0.5', kind: 'ProjectProtocol', project: { id, ...(extra.project || {}) },
+  hierarchy: [], actors: [], channels: [], contracts: [], resources: [], effects: [],
+  features: [], scenarios: [], outcomes: [], annotationIndex: [], runtimeModules: [], views: [],
+  ...extra,
+});
+const wrapBundle = (protocol) => ({ kind: 'ProjectBundle', apiVersion: 'psil.dev/v0.5', bundleVersion: '0.5.0', protocol, twin: null, integrity: null });
+const parentProtocol = emptyProtocol('project:root', {
+  project: { id: 'project:root', name: 'Coordinator', subBundles: [
+    { id: 'project:a', path: 'a/project.bundle.json', role: 'ui', responsibilities: ['UI'], boundaries: { owns: ['shared/**'], exposes: ['contract:shared/Thing'] }, contracts: ['contract:shared/Thing'] },
+    { id: 'project:b', path: 'b/project.bundle.json', role: 'api', responsibilities: ['API'], boundaries: { owns: ['shared/**'], exposes: ['contract:shared/Thing'] }, contracts: ['contract:shared/Thing'] },
+  ] },
+});
+const parentBundlePath = path.join(hierarchyTmp, 'project.bundle.json');
+fs.writeFileSync(parentBundlePath, JSON.stringify(wrapBundle(parentProtocol)));
+for (const dir of ['a', 'b']) {
+  fs.mkdirSync(path.join(hierarchyTmp, dir), { recursive: true });
+  fs.writeFileSync(path.join(hierarchyTmp, dir, 'project.bundle.json'), JSON.stringify(wrapBundle(emptyProtocol('project:' + dir))));
+  fs.writeFileSync(path.join(hierarchyTmp, dir, 'index.ts'), 'export const value = 1;\n');
+}
+const hierarchyDirect = validateBundleHierarchy({ protocol: parentProtocol, bundlePath: parentBundlePath });
+ok(hierarchyDirect.hierarchy.role === 'coordinator' && hierarchyDirect.hierarchy.subBundleCount === 2, '顶层 Bundle 被识别为协调者并遍历两个子 Bundle');
+ok(hierarchyDirect.diagnostics.some((d) => d.code === 'SIBLING_OWNERSHIP_OVERLAP'), '兄弟 Bundle 重复声明 owns 时产生归属重叠诊断');
+ok(hierarchyDirect.diagnostics.some((d) => d.code === 'SIBLING_CONTRACT_AMBIGUITY'), '兄弟 Bundle 同时暴露同一契约且父级未仲裁时产生歧义诊断');
+const hierarchyTwin = compileBundle(parentBundlePath);
+ok(hierarchyTwin.bundleHierarchy?.role === 'coordinator' && hierarchyTwin.build.mode === 'skeleton', '父+子 Bundle 可编译为骨架模式 Twin 并带 bundleHierarchy');
+ok(checkTwin(hierarchyTwin).length === 0, '父+子 Bundle Twin 通过 schema 校验');
+ok(hierarchyTwin.coverage.territory?.subBundles?.length === 2 && hierarchyTwin.coverage.territory.subBundles.every((s) => s.hasTerritory), '父级 territory 汇总两个子 Bundle 的覆盖');
+ok(hierarchyTwin.coverage.territory.files === 2, '父级排除子目录后由子 Bundle 回填覆盖，不重复计数');
+fs.rmSync(hierarchyTmp, { recursive: true, force: true });
 
 const testingBundlePath = path.join(root, 'example/testing-case.bundle.json');
 const testingBundle = JSON.parse(fs.readFileSync(testingBundlePath, 'utf8'));

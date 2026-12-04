@@ -10,12 +10,13 @@ MCP 服务：把 semantic-viewer 的编译能力与孪生图景查询暴露给 A
 | 项目适配 | `inspect_project` | 只读分析目标项目，返回入口候选与引导文档 |
 | 项目适配 | `get_guidance` | 返回协议规范 / 引导文档全文 |
 | 项目适配 | `scaffold_bundle` | 生成 `project.bundle.json` 骨架 |
-| 项目适配 | `compile_bundle` | 编译并把 Twin 写回同一个 Bundle |
+| 项目适配 | `draft_interfaces` | 用 AST 起草接口的行号 / 分支 / 类型状态判别式建议稿，`apply=true` 时非破坏性合入 Bundle |
+| 项目适配 | `compile_bundle` | 编译并把 Twin 写回同一个 Bundle；父 / 子 Bundle 均支持，返回 `bundleHierarchy` 摘要 |
 | 项目适配 | `sync_project_bundle` | 主入口：生成或更新，最终返回 bundlePath |
 | 测试验证 | `verify_bundle` | 只执行目标项目 `psil-tests/` 案例，把 `testReport` 写回 Bundle，不编译 |
 | 测试验证 | `full_bundle` | 先 `verify_bundle` 再 `compile_bundle`，通过的接口升级为 `verified-by-test` |
 | 运行时 | `mount_bundle` | 加载 Bundle 到运行时会话 |
-| 运行时 | `query_bundle` | brief（一次调用的项目全景）/ overview / coverage_map（盲区）/ locate（反查）/ 功能 / 场景 / 阶段 / 接口骨架 / 实现流 / 符号 / 分支 / 类型状态 / 模块 / 路径 / 诊断等查询 |
+| 运行时 | `query_bundle` | brief（一次调用的项目全景，含 hierarchy 摘要）/ overview / hierarchy（父子 Bundle 层级、边界与同级发现）/ coverage_map（盲区）/ locate（反查）/ 功能 / 场景 / 阶段 / 接口骨架 / 实现流 / 符号 / 分支 / 类型状态 / 模块 / 路径 / 诊断等查询 |
 | 运行时 | `unmount_bundle` | 显式解除挂载 |
 | 运行时 | `list_sessions` | 列出仍常驻的会话 |
 
@@ -71,7 +72,7 @@ mcp-service/
 
 `docs/BUNDLE-GUIDE.md` 说明单文件 Bundle 的字段职责与最小协议骨架。
 `docs/ANNOTATION-COOKBOOK.md` 是 `@psil.stage` / `@psil.module` 的速查范例。
-`docs/OPERATIONS.md` 说明工具调用序列、生命周期与常见问题。
+`docs/OPERATIONS.md` 说明工具调用序列、生命周期与常见问题。`protocol/PSIL-Bundle-Hierarchy-0.5.md` 说明父 + 子 Bundle 的字段、诊断码与 `query_bundle operation=hierarchy` 查询（`get_guidance topic=hierarchy` 可取全文）。
 
 ## 6. 路径约定
 

@@ -214,6 +214,6 @@ export function moduleStages(twin: Twin, stageIds: string[] | undefined): StageE
 export function viewLabel(view: ViewId): string {
   return ({
     features: '功能全景', 'feature-chain': '功能链', stage: '阶段详情', flow: '实现流',
-    types: '类型模型', evidence: '实现证据', runtime: '运行时模块',
+    types: '类型模型', evidence: '实现证据', runtime: '运行时模块', hierarchy: 'Bundle 层级',
   } as Record<ViewId, string>)[view];
 }

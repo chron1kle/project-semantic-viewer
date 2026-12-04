@@ -20,7 +20,7 @@
 3. **运行时模块是一等公民**：回调、注册表、传输层、文件存储、后台任务等都能回答“谁调用、条件是什么、输入从哪来、输出去哪、与什么状态联动”。
 4. **可下钻到方法内部，且看行为不看体量**：Stage 绑定到真实符号后，可声明方法在链路上实现的行为不同的分支（`interface.branches[]`），以及条件判别了哪个已声明数据类型的哪个状态（判别式 `discriminants`、Contract 的 `states` 状态域）；编译生成 Decision、类型记录与 `typeStateIndex`（每个状态值被谁判别 / 写入、哪些状态无人处理）。AST 模式另可自动抽取方法内 `if / switch / try / loop / ternary`；`draft` 用 AST 起草声明建议稿，`--verify-source` 核对声明是否过期。
 5. **盲区可见**：`coverage.territory` 按目录统计有多少源文件被建模，`project.territory[]` 显式声明未建模目录；`brief` / `locate` 在无命中时提示可能落在未建模区域，不把“图景里没有”冒充“项目里没有”。
-6. **目标项目只多一个文件**：协议、编译配置、编译结果都在 `project.bundle.json` 里，便于管理和迁移。
+6. **父 + 子 Bundle 分层建模**：每个 Bundle 仍是单文件；顶层协调 Bundle 用 `project.subBundles` 索引子 Bundle 的路径、职责与边界，子 Bundle 用 `project.parentBundle` 回指。协调 Bundle 的 `features / scenarios / outcomes` 保持空数组，不复制子 Bundle 的实现细节，规范见 `protocol/PSIL-Bundle-Hierarchy-0.5.md`。
 7. **给 Agent 用的 MCP 服务**：可以让 Agent 直接分析项目、生成 Bundle、挂载查询这张图谱；`brief` 一次给出全景，`locate` / `coverage_map` 反查与看盲区，深粒度查询提供 `flow / symbol / branches / types / type / granularity`。
 8. **可交互的前端**：不是静态图片，而是能缩放、拖拽、搜索、历史导航、双击下钻的画布，右侧面板展示链路、契约、条件分支、类型、证据与诊断。
 9. **三层解耦**：Bundle、接口骨架、源码彼此独立。骨架（接口注释）是唯一真相源，编译只读骨架；AST 只做起草与核对，不产生独立数据段；独立的 `testing/` 模块引导编写测试案例，案例放在目标项目 `psil-tests/` 并由接口 `testRef` 链接，`psil verify` 执行案例、`psil compile` 只消费报告。
@@ -65,7 +65,7 @@ npm run dev
 
 也可以手动做：按 `protocol/` 下的规范编辑 Bundle 的 `protocol` 字段，在源码里加注释，然后在 `compiler/` 目录运行 `npm run compile` 编译示例，或用 CLI 编译自己的 Bundle。
 
-编译器自带的示例项目在 `compiler/example/`，运行 `npm test` 可以看到完整的 102 项验收；MCP 服务运行 `npm run test:mcp` 有 58 项验收。
+编译器自带的示例项目在 `compiler/example/`，运行 `npm test` 与 `npm run test:mcp` 查看验收结果。当前基线：compiler 117+40、MCP 78（以实际 `npm test` / `npm run test:mcp` 输出为准）。
 
 ## 它是怎么实现的
 
@@ -89,7 +89,7 @@ mcp-service/   MCP 服务与 Agent 引导文档
 demo.bundle.json  根目录演示数据
 ```
 
-根目录下 `npm run build` 会把四个子项目分别构建到 `dist/protocol/`、`dist/compiler/`、`dist/frontend/`、`dist/mcp-service/`，每个目录都带 README。
+根目录下 `npm run build` 会把五个子项目分别构建到 `dist/protocol/`、`dist/compiler/`、`dist/frontend/`、`dist/mcp-service/`、`dist/testing/`，每个目录都带 README。
 
 ## 需要知道的边界
 

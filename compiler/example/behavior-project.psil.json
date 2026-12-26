@@ -1,0 +1,125 @@
+{
+  "apiVersion": "psil.dev/v0.5",
+  "kind": "ProjectProtocol",
+  "project": {
+    "id": "project:behavior-demo",
+    "name": "行为声明演示（分支 + 类型状态）",
+    "root": ".",
+    "purpose": "演示接口骨架如何声明方法内的业务分支与已声明数据类型的状态。",
+    "trackedGlobs": [],
+    "excludedGlobs": [],
+    "territory": [{ "dir": "src/legacy", "role": "旧版结算", "status": "out-of-scope", "note": "计划下线，不建模" }]
+  },
+  "actors": [{ "id": "actor:user", "name": "用户" }],
+  "channels": [{ "id": "channel:http", "name": "HTTP" }],
+  "contracts": [
+    {
+      "id": "contract:pay/Order@1", "name": "Order", "kind": "input", "typeRef": "src/order.ts#Order",
+      "explain": "待支付订单",
+      "fields": ["id", { "name": "status", "type": "OrderStatus" }, { "name": "total", "type": "number" }],
+      "states": { "status": { "domain": ["draft", "submitted", "paid", "cancelled"], "meaning": { "paid": "已收款，不可再次支付" } } }
+    },
+    {
+      "id": "contract:pay/Payment@1", "name": "Payment", "kind": "output", "typeRef": "src/payment.ts#Payment",
+      "fields": [{ "name": "status", "type": "PaymentStatus" }, "providerRef"],
+      "states": { "status": ["authorized", "declined", "timedOut"] }
+    }
+  ],
+  "resources": [{ "id": "resource:pay/Orders", "name": "订单表" }],
+  "effects": [],
+  "features": [{
+    "id": "feature:pay/submit-payment",
+    "name": "提交支付",
+    "explain": "用户对已提交订单发起支付，网关可能授权、拒绝或超时。",
+    "requirements": ["已支付订单不得重复支付", "网关拒绝与超时必须对外可区分"],
+    "actors": ["actor:user"],
+    "channels": ["channel:http"],
+    "input": "contract:pay/Order@1",
+    "scenarios": ["scenario:pay/submit-payment/success"],
+    "outcomes": ["outcome:pay/authorized", "outcome:pay/declined", "outcome:pay/pending"]
+  }],
+  "scenarios": [{
+    "id": "scenario:pay/submit-payment/success",
+    "name": "支付成功",
+    "feature": "feature:pay/submit-payment",
+    "trigger": { "type": "http", "operation": "POST /api/pay", "entry": { "file": "src/http.ts", "symbol": "payHandler" } },
+    "context": {},
+    "input": "contract:pay/Order@1",
+    "stages": [
+      { "id": "stage:pay/submit-payment/guard", "name": "校验订单状态", "explain": "只允许 submitted 状态的订单进入支付" },
+      { "id": "stage:pay/submit-payment/authorize", "name": "授权支付", "after": "stage:pay/submit-payment/guard", "writes": ["resource:pay/Orders"] }
+    ],
+    "outcome": "outcome:pay/authorized"
+  }],
+  "outcomes": [
+    { "id": "outcome:pay/authorized", "name": "已授权", "kind": "success", "externalOutput": { "httpStatus": 200 } },
+    { "id": "outcome:pay/declined", "name": "已拒绝", "kind": "rejected", "externalOutput": { "httpStatus": 402 } },
+    { "id": "outcome:pay/pending", "name": "待重试", "kind": "deferred", "externalOutput": { "httpStatus": 202 } }
+  ],
+  "interfaces": [
+    {
+      "id": "if:pay/Guard@1",
+      "name": "订单状态守卫",
+      "language": "typescript",
+      "links": [{ "file": "src/order.ts", "symbol": "assertPayable", "kind": "function", "language": "typescript", "line": 12, "endLine": 30 }],
+      "signature": "assertPayable(order: Order): void",
+      "input": "contract:pay/Order@1",
+      "stages": ["stage:pay/submit-payment/guard"],
+      "explain": "按订单状态决定放行或拒绝。",
+      "branches": [{
+        "id": "status-switch", "kind": "switch", "condition": "order.status", "line": 14,
+        "discriminants": [{ "type": "contract:pay/Order@1", "member": "status", "op": "switch" }],
+        "arms": [
+          { "arm": "case submitted", "values": ["submitted"], "exits": ["return"] },
+          { "arm": "case paid", "values": ["paid"], "exits": [{ "kind": "throw", "errorType": "AlreadyPaidError" }], "mapsTo": "outcome:pay/declined" },
+          { "arm": "case draft", "values": ["draft"], "exits": [{ "kind": "throw", "errorType": "NotSubmittedError" }] }
+        ]
+      }]
+    },
+    {
+      "id": "if:pay/Authorizer@1",
+      "name": "支付授权器",
+      "language": "typescript",
+      "links": [{ "file": "src/payment.ts", "symbol": "authorizePayment", "kind": "function", "language": "typescript", "line": 40, "endLine": 96 }],
+      "input": "contract:pay/Order@1",
+      "output": "contract:pay/Payment@1",
+      "stages": ["stage:pay/submit-payment/authorize"],
+      "modules": [],
+      "branches": [
+        {
+          "id": "declined", "condition": "payment.status === 'declined'", "line": 55,
+          "discriminants": [{ "type": "Payment", "member": "status", "op": "eq", "values": ["declined"] }],
+          "arms": [{
+            "arm": "then", "calls": ["mapPaymentDeclined"], "exits": [{ "kind": "return", "text": "mapPaymentDeclined(payment)" }],
+            "mapsTo": "outcome:pay/declined"
+          }]
+        },
+        {
+          "id": "timed-out", "condition": "payment.status === 'timedOut'", "line": 62, "parent": "declined", "parentArm": "else",
+          "discriminants": [{ "type": "contract:pay/Payment@1", "member": "status", "op": "eq", "values": ["timedOut"] }],
+          "arms": [{ "arm": "then", "exits": [{ "kind": "return", "text": "{ pending: true }" }], "mapsTo": "outcome:pay/pending" }]
+        },
+        {
+          "id": "mark-paid", "condition": "payment.status === 'authorized'", "line": 70, "parent": "timed-out", "parentArm": "else",
+          "discriminants": [{ "type": "contract:pay/Payment@1", "member": "status", "op": "eq", "values": ["authorized"] }],
+          "arms": [{
+            "arm": "then",
+            "writes": [{ "type": "contract:pay/Order@1", "member": "status", "value": "paid" }],
+            "mapsTo": "outcome:pay/authorized"
+          }]
+        },
+        {
+          "id": "bad-values", "condition": "payment.status === 'refunded'", "line": 80,
+          "discriminants": [
+            { "type": "contract:pay/Payment@1", "member": "status", "op": "eq", "values": ["refunded"] },
+            { "type": "Ledger", "member": "balance", "op": "present" }
+          ],
+          "arms": [{ "arm": "then" }]
+        }
+      ]
+    }
+  ],
+  "annotationIndex": [],
+  "runtimeModules": [],
+  "views": []
+}

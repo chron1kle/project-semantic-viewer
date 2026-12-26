@@ -1,0 +1,54 @@
+{
+  "name": "psil-feature-map-frontend",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "description": "PSIL v0.5 项目行为地图交互式前端（React + Vite）",
+  "keywords": [
+    "psil",
+    "frontend",
+    "react",
+    "vite",
+    "visualization",
+    "feature-map"
+  ],
+  "license": "MIT",
+  "author": "chron1kle",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chron1kle/project-semantic-viewer.git",
+    "directory": "frontend"
+  },
+  "homepage": "https://github.com/chron1kle/project-semantic-viewer#readme",
+  "bugs": {
+    "url": "https://github.com/chron1kle/project-semantic-viewer/issues"
+  },
+  "files": [
+    "README.md",
+    "index.html",
+    "tsconfig.json",
+    "vite.config.ts",
+    "src"
+  ],
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc -b && vite build && node scripts/copy-readme.mjs",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.0"
+  }
+}

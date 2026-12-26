@@ -1,0 +1,552 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://psil.dev/schema/protocol-0.5.json",
+  "title": "PSIL Feature Protocol v0.5",
+  "type": "object",
+  "required": ["apiVersion", "project", "features", "scenarios", "outcomes"],
+  "properties": {
+    "apiVersion": { "const": "psil.dev/v0.5" },
+    "project": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "root": { "type": "string" },
+        "tsconfig": { "type": "string" },
+        "sourceRevision": { "type": "string" },
+        "trackedGlobs": { "type": "array", "items": { "type": "string" } },
+        "excludedGlobs": { "type": "array", "items": { "type": "string" } },
+        "purpose": { "type": "string", "description": "项目一句话目的：它是什么、为谁解决什么问题" },
+        "architecture": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "role": { "type": "string" },
+              "dirs": { "type": "array", "items": { "type": "string" } },
+              "external": { "type": "boolean" },
+              "externalContracts": { "type": "array", "items": { "$ref": "#/definitions/externalContract" } },
+              "wireContracts": { "type": "array", "items": { "$ref": "#/definitions/externalContract" } }
+            }
+          }
+        },
+        "glossary": { "type": "array", "items": { "type": "object", "required": ["term"], "properties": { "term": { "type": "string" }, "meaning": { "type": "string" } } } },
+        "nonGoals": { "type": "array", "items": { "type": "string" } },
+        "knownSecurityRisks": {
+          "type": "array",
+          "description": "结构化已知安全风险台账（严禁将安全豁免伪装写入 nonGoals）",
+          "items": { "$ref": "#/definitions/securityRisk" }
+        },
+        "gatePolicy": {
+          "type": "object",
+          "description": "发布门禁策略（strict/standard 模式、叙事与证据覆盖率下限、显式豁免）",
+          "properties": {
+            "mode": { "enum": ["strict", "standard"] },
+            "strict": { "type": "boolean" },
+            "minNarrativeCoverage": { "type": "number" },
+            "minOutcomeEvidenceCoverage": { "type": "number" },
+            "allowAllDraftedInterfaces": { "type": "boolean" },
+            "exemptLargeSymbols": { "type": "array", "items": { "type": "string" } },
+            "exemptScripts": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "object",
+                    "required": ["path", "reason"],
+                    "properties": {
+                      "path": { "type": "string" },
+                      "reason": { "type": "string" }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "externalContracts": {
+          "type": "array",
+          "description": "仓外依赖边界契约清单（约束 dirs:[] 或 external:true 依赖的线协议输入/输出与宿主边界）",
+          "items": { "$ref": "#/definitions/externalContract" }
+        },
+        "wireContracts": {
+          "type": "array",
+          "description": "externalContracts 的别名：仓外线协议边界契约清单",
+          "items": { "$ref": "#/definitions/externalContract" }
+        },
+        "modelingMode": {
+          "enum": ["spec-first", "reverse-engineered"],
+          "description": "骨架来源模式：spec-first（规范优先）或 reverse-engineered（现状逆向）"
+        },
+        "dependencyPolicy": {
+          "type": "object",
+          "description": "包级依赖策略：约束 package.json 与源码 import 的工作区依赖方向",
+          "properties": {
+            "zeroRuntimeDeps": { "type": "boolean" },
+            "allowedWorkspaceDeps": { "type": "array", "items": { "type": "string" } },
+            "forbiddenWorkspaceDeps": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "invariants": {
+          "type": "object",
+          "description": "可机检的结构化架构不变量（nonGoals 的机器可执行补充）与跨包不变量规则",
+          "properties": {
+            "forbidImportPatterns": { "type": "array", "items": { "type": "string" } },
+            "forbidExportFrom": { "type": "array", "items": { "type": "string" } },
+            "requireNoHardcodedKinds": { "type": "array", "items": { "type": "string" } },
+            "rules": { "type": "array", "items": { "$ref": "#/definitions/crossPackageInvariant" } },
+            "crossPackage": { "type": "array", "items": { "$ref": "#/definitions/crossPackageInvariant" } }
+          }
+        },
+        "territory": {
+          "type": "array",
+          "description": "目录级盲区声明：哪些目录已建模、计划建模或明确不在范围内",
+          "items": { "type": "object", "required": ["dir"], "properties": { "dir": { "type": "string" }, "role": { "type": "string" }, "status": { "enum": ["modeled", "planned", "out-of-scope"] }, "note": { "type": "string" } } }
+        },
+        "subBundles": {
+          "type": "array",
+          "description": "父级协调 Bundle 声明的子 Bundle 列表（低耦合职责与边界声明，不复制子 Bundle 内部实现细节）",
+          "items": { "$ref": "#/definitions/subBundleRef" }
+        },
+        "coordinates": {
+          "type": "array",
+          "description": "subBundles 的别名：父级协调 Bundle 声明的子 Bundle 列表",
+          "items": { "$ref": "#/definitions/subBundleRef" }
+        },
+        "parentBundle": {
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "id": { "type": "string" },
+                "path": { "type": "string" },
+                "role": { "type": "string" }
+              }
+            }
+          ],
+          "description": "子 Bundle 声明的父级协调 Bundle 相对路径或引用对象"
+        }
+      }
+    },
+    "hierarchy": { "type": "array", "items": { "type": "object" } },
+    "actors": { "type": "array", "items": { "$ref": "#/definitions/namedEntity" } },
+    "channels": { "type": "array", "items": { "$ref": "#/definitions/namedEntity" } },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string" },
+          "explain": { "type": "string" },
+          "typeRef": { "type": "string", "description": "真实类型位置 file#TypeName" },
+          "fields": { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "object", "required": ["name"] }] }, "description": "字段名，或 {name,type,optional,doc,domain}" },
+          "states": { "type": "object", "description": "{ member: [取值...] | { domain: [...], meaning: { 取值: 说明 } } }，声明该数据类型成员的离散状态域" }
+        }
+      }
+    },
+    "resources": { "type": "array", "items": { "type": "object", "required": ["id"] } },
+    "effects": { "type": "array", "items": { "type": "object", "required": ["id"] } },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "actors", "channels", "input", "scenarios", "outcomes"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^feature:" },
+          "name": { "type": "string" },
+          "explain": { "type": "string", "description": "这个功能是什么、为什么存在" },
+          "requirements": { "type": "array", "items": { "type": "string" }, "description": "该功能承担的需求条目" },
+          "actors": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "channels": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "input": { "oneOf": [{ "type": "string" }, { "type": "object" }] },
+          "scenarios": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "outcomes": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "feature", "trigger", "context", "input", "stages", "outcome"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^scenario:" },
+          "name": { "type": "string" },
+          "feature": { "type": "string" },
+          "trigger": { "type": "object", "required": ["type"] },
+          "context": { "type": "object" },
+          "input": { "type": "string" },
+          "stages": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/stage" } },
+          "outcome": { "type": "string" },
+          "testEvidence": { "type": "array", "items": { "$ref": "#/definitions/pathEvidence" } },
+          "runtimeEvidence": { "type": "array", "items": { "$ref": "#/definitions/pathEvidence" } }
+        }
+      }
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "externalOutput"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^outcome:" },
+          "name": { "type": "string" },
+          "kind": { "enum": ["success", "rejected", "failed", "timed-out", "partial", "deferred"] },
+          "externalOutput": { "type": "object" }
+        }
+      }
+    },
+    "annotationIndex": { "type": "array", "items": { "type": "object", "required": ["stage", "file", "symbol"] } },
+    "interfaces": { "type": "array", "items": { "$ref": "#/definitions/interface" } },
+    "testReport": { "type": ["object", "null"] },
+    "runtimeModules": { "type": "array", "items": { "$ref": "#/definitions/runtimeModule" } },
+    "views": { "type": "array", "items": { "type": "object" } }
+  },
+  "definitions": {
+    "namedEntity": {
+      "type": "object",
+      "required": ["id"],
+      "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" } }
+    },
+    "stage": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^stage:" },
+        "name": { "type": "string" },
+        "explain": { "type": "string", "description": "该业务步骤做什么（不要只重复名称）" },
+        "after": { "type": "string" },
+        "inputs": { "type": "array", "items": { "type": "string" } },
+        "outputs": { "type": "array", "items": { "type": "string" } },
+        "reads": { "type": "array", "items": { "type": "string" } },
+        "writes": { "type": "array", "items": { "type": "string" } },
+        "effects": { "type": "array", "items": { "type": "string" } },
+        "stateTransition": { "type": "object" },
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["condition"],
+            "properties": {
+              "condition": { "type": "string", "description": "代码条件表达式，例如 payment.declined" },
+              "mapsTo": { "type": "string", "description": "条件成立后到达的 Outcome / Stage / 契约" },
+              "compensation": { "type": "string" },
+              "explain": { "type": "string" }
+            }
+          }
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["condition", "mapsTo"],
+            "properties": {
+              "condition": { "type": "string" },
+              "mapsTo": { "type": "string" },
+              "compensation": { "type": "string" },
+              "retryPolicy": { "type": "string" },
+              "requiresCompensation": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "interface": {
+      "type": "object",
+      "required": ["id", "name", "links"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^if:" },
+        "name": { "type": "string" },
+        "language": { "type": "string" },
+        "kind": { "type": "string" },
+        "links": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["file", "symbol"],
+            "properties": {
+              "id": { "type": "string" },
+              "file": { "type": "string" },
+              "symbol": { "type": "string" },
+              "kind": { "type": "string" },
+              "language": { "type": "string" },
+              "selector": { "type": "string" },
+              "line": { "type": "number" },
+              "endLine": { "type": "number" },
+              "signatureHash": { "type": "string" },
+              "exported": { "type": "boolean" }
+            }
+          }
+        },
+        "input": { "type": "string" },
+        "output": { "type": "string" },
+        "reads": { "type": "array", "items": { "type": "string" } },
+        "writes": { "type": "array", "items": { "type": "string" } },
+        "effects": { "type": "array", "items": { "type": "string" } },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "condition": { "type": "string" },
+              "mapsTo": { "type": "string" },
+              "code": { "type": "string" },
+              "when": { "type": "string" },
+              "outcome": { "type": "string" },
+              "compensation": { "type": "string" },
+              "retryPolicy": { "type": "string" }
+            }
+          }
+        },
+        "stage": { "type": "string", "description": "单数兼容别名（推荐使用 stages 数组）" },
+        "stages": { "type": "array", "items": { "type": "string" } },
+        "modules": { "type": "array", "items": { "type": "string" } },
+        "calls": { "type": "array", "items": { "type": "object", "required": ["from", "to"] } },
+        "annotations": { "type": "object" },
+        "signature": { "type": "string", "description": "方法签名文本，如 authorize(order: Order): Promise<Payment>" },
+        "params": { "type": "array", "items": { "type": "object" } },
+        "returns": { "type": "string" },
+        "branches": {
+          "type": "array",
+          "description": "方法在链路上实现的业务分支：各 arm 行为不同，或条件判别了已声明数据类型的状态",
+          "items": { "$ref": "#/definitions/behaviorBranch" }
+        },
+        "invariants": {
+          "type": "array",
+          "description": "接口级业务不变量声明（状态机顺序、互斥约束、重试上限等）",
+          "items": { "oneOf": [{ "type": "string" }, { "type": "object" }] }
+        },
+        "testRef": { "type": "string" },
+        "runner": { "type": "string" },
+        "explain": { "type": "string" }
+      }
+    },
+    "behaviorBranch": {
+      "type": "object",
+      "required": ["condition"],
+      "properties": {
+        "id": { "type": "string", "description": "接口内局部 ID，供 parent 引用" },
+        "condition": { "type": "string", "description": "代码条件表达式原文" },
+        "kind": { "enum": ["if", "switch", "ternary", "try", "loop"] },
+        "line": { "type": "number" },
+        "endLine": { "type": "number" },
+        "parent": { "type": "string" },
+        "parentArm": { "type": "string" },
+        "via": { "type": "string" },
+        "source": { "enum": ["authored", "drafted"] },
+        "explain": { "type": "string" },
+        "discriminants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "description": "Contract ID 或名称" },
+              "member": { "type": "string" },
+              "op": { "enum": ["eq", "neq", "switch", "instanceof", "typeof", "in", "nullish", "present"] },
+              "values": { "type": "array" },
+              "domain": { "type": "array" }
+            }
+          }
+        },
+        "arms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["arm"],
+            "properties": {
+              "arm": { "type": "string" },
+              "explain": { "type": "string", "description": "该分支臂的业务含义与意图说明" },
+              "values": { "type": "array" },
+              "calls": { "type": "array" },
+              "exits": { "type": "array" },
+              "writes": { "type": "array", "items": { "type": "object", "required": ["type", "member"] } },
+              "mapsTo": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "runtimeModule": {
+      "type": "object",
+      "required": ["id", "name", "symbols"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^runtime:" },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "symbols": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["file", "symbol"] } },
+        "conditions": { "type": "array", "items": { "type": "string" } },
+        "inputs": { "type": "array", "items": { "type": "object" } },
+        "outputs": { "type": "array", "items": { "type": "object" } },
+        "consumers": { "type": "array", "items": { "type": "string" } },
+        "contracts": { "type": "array", "items": { "type": "string" } },
+        "provides": {
+          "type": "array",
+          "description": "该运行时模块对外提供的能力/分面与实现契约（与 requires 对称）",
+          "items": {
+            "type": "object",
+            "required": ["capability"],
+            "properties": {
+              "capability": { "type": "string", "description": "对外提供的运行时能力/标签标识" },
+              "contract": { "type": "string", "description": "可选：实现的共享契约 ID" },
+              "facet": { "type": "string", "description": "可选：暴露的分面名称" },
+              "explain": { "type": "string", "description": "可选：能力提供说明" }
+            }
+          }
+        },
+        "requires": {
+          "type": "array",
+          "description": "运行时依赖注入接线声明（如 capability 槽位、契约与业务用途）",
+          "items": {
+            "type": "object",
+            "required": ["capability"],
+            "properties": {
+              "capability": { "type": "string", "description": "所需运行时能力标识" },
+              "contract": { "type": "string", "description": "可选：关联契约 ID" },
+              "targetProjectId": { "type": "string", "description": "可选：目标子包项目 ID" },
+              "purpose": { "type": "string", "description": "依赖该运行时能力的业务用途说明" },
+              "optional": { "type": "boolean", "description": "是否为可选软依赖" }
+            }
+          }
+        },
+        "state": { "type": "array", "items": { "type": "object" } },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "explain": { "type": "string" }
+      }
+    },
+    "pathEvidence": {
+      "type": "object",
+      "required": ["stageIds"],
+      "properties": {
+        "stageIds": { "type": "array", "items": { "type": "string" } },
+        "testCase": { "type": "string" },
+        "traceId": { "type": "string" },
+        "sampled": { "type": "boolean" },
+        "file": { "type": "string" },
+        "line": { "type": "number" }
+      }
+    },
+    "subBundleRef": {
+      "type": "object",
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "type": "string", "description": "子 Bundle 项目 ID（如 project:frontend）" },
+        "name": { "type": "string" },
+        "path": { "type": "string", "description": "子 Bundle 相对父 Bundle 所在目录的路径（如 frontend/project.bundle.json 或 frontend）" },
+        "role": { "type": "string", "description": "子 Bundle 在整体系统中的职责角色" },
+        "responsibilities": { "type": "array", "items": { "type": "string" }, "description": "核心职责清单" },
+        "boundaries": {
+          "oneOf": [
+            { "type": "array", "items": { "type": "string" } },
+            {
+              "type": "object",
+              "properties": {
+                "owns": { "type": "array", "items": { "type": "string" } },
+                "consumes": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      { "type": "string" },
+                      {
+                        "type": "object",
+                        "required": ["contract"],
+                        "properties": {
+                          "contract": { "type": "string", "description": "消费的契约 ID" },
+                          "purpose": { "type": "string", "description": "消费该契约的业务用途说明" },
+                          "explain": { "type": "string", "description": "purpose 的别名说明" }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "exposes": { "type": "array", "items": { "type": "string" }, "description": "作为协议 SSOT 定义并导出的共享契约 ID" },
+                "implements": {
+                  "type": "array",
+                  "description": "作为运行时服务提供方实现的共享契约或能力（与 L0 exposes 区分）",
+                  "items": {
+                    "oneOf": [
+                      { "type": "string" },
+                      {
+                        "type": "object",
+                        "required": ["contract"],
+                        "properties": {
+                          "contract": { "type": "string", "description": "实现的共享契约 ID" },
+                          "capability": { "type": "string", "description": "可选：对应运行时能力标签" },
+                          "role": { "type": "string", "description": "可选：实现角色说明" },
+                          "explain": { "type": "string", "description": "可选：实现用途说明" }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "forbidden": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          ],
+          "description": "边界声明：拥有范围、对外暴露、依赖消费或禁止越界约定"
+        },
+        "contracts": { "type": "array", "items": { "type": "string" }, "description": "跨子 Bundle 共享或交互的契约 ID" },
+        "nonGoals": { "type": "array", "items": { "type": "string" }, "description": "明确不承担的非目标" }
+      }
+    },
+    "securityRisk": {
+      "type": "object",
+      "required": ["id", "severity", "owner", "expiresAt", "summary"],
+      "properties": {
+        "id": { "type": "string" },
+        "severity": { "enum": ["critical", "high", "medium", "low"] },
+        "owner": { "type": "string" },
+        "expiresAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "summary": { "type": "string" },
+        "mitigation": { "type": "string" },
+        "scope": { "type": "string" },
+        "status": { "enum": ["open", "mitigated", "accepted", "closed"] },
+        "ticket": { "type": "string" },
+        "explain": { "type": "string" }
+      }
+    },
+    "externalContract": {
+      "type": "object",
+      "required": ["id", "system"],
+      "properties": {
+        "id": { "type": "string" },
+        "system": { "type": "string" },
+        "target": { "type": "string" },
+        "host": { "type": "string" },
+        "adapter": { "type": "string" },
+        "direction": { "enum": ["inbound", "outbound", "bidirectional"] },
+        "input": { "oneOf": [{ "type": "string" }, { "type": "object" }] },
+        "output": { "oneOf": [{ "type": "string" }, { "type": "object" }] },
+        "invariants": { "type": "array", "items": { "type": "string" } },
+        "verification": { "type": "string" },
+        "testRef": { "type": "string" },
+        "explain": { "type": "string" }
+      }
+    },
+    "crossPackageInvariant": {
+      "type": "object",
+      "required": ["id", "rule", "participants"],
+      "properties": {
+        "id": { "type": "string" },
+        "rule": { "type": "string" },
+        "statement": { "type": "string" },
+        "participants": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "verification": { "type": "string" },
+        "verificationRef": { "type": "string" },
+        "testRef": { "type": "string" },
+        "severity": { "enum": ["error", "warning", "info"] },
+        "explain": { "type": "string" }
+      }
+    }
+  }
+}

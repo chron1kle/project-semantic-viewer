@@ -1,0 +1,38 @@
+{
+  "name": "psil-testing",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "PSIL v0.5 接口测试案例引导、链接、执行与覆盖统计工作流模块",
+  "keywords": [
+    "psil",
+    "testing",
+    "verification",
+    "scaffold",
+    "coverage",
+    "workflow"
+  ],
+  "license": "MIT",
+  "author": "chron1kle",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chron1kle/project-semantic-viewer.git",
+    "directory": "testing"
+  },
+  "homepage": "https://github.com/chron1kle/project-semantic-viewer#readme",
+  "bugs": {
+    "url": "https://github.com/chron1kle/project-semantic-viewer/issues"
+  },
+  "files": [
+    "README.md",
+    "GUIDE.md",
+    "scripts",
+    "!scripts/build-dist.mjs"
+  ],
+  "scripts": {
+    "build": "node scripts/build-dist.mjs"
+  }
+}

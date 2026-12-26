@@ -1,0 +1,36 @@
+{
+  "name": "psil-protocol-0.5",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "PSIL v0.5 Feature-first 协议 Schema 与规范",
+  "keywords": [
+    "psil",
+    "protocol",
+    "json-schema",
+    "feature-map",
+    "specification"
+  ],
+  "license": "MIT",
+  "author": "chron1kle",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chron1kle/project-semantic-viewer.git",
+    "directory": "protocol"
+  },
+  "homepage": "https://github.com/chron1kle/project-semantic-viewer#readme",
+  "bugs": {
+    "url": "https://github.com/chron1kle/project-semantic-viewer/issues"
+  },
+  "files": [
+    "README.md",
+    "*.schema.json",
+    "PSIL-*.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}

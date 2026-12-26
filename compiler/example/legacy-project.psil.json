@@ -1,0 +1,14 @@
+{
+  "apiVersion": "psil.dev/v0.4",
+  "kind": "ProjectProtocol",
+  "project": { "id": "project:legacy-demo", "root": ".", "tsconfig": "tsconfig.psil.json", "trackedGlobs": ["src/*.ts"] },
+  "hierarchy": [{ "id": "project:legacy-demo", "files": [{ "path": "src/order.ts" }] }],
+  "entities": [
+    { "id": "usecase:order/Submit", "kind": "usecase", "category": "behavioral", "explain": { "purpose": "提交订单" } },
+    { "id": "capability:payment/Authorize", "kind": "capability", "category": "behavioral", "explain": { "purpose": "支付授权" } }
+  ],
+  "relations": [
+    { "from": "usecase:order/Submit", "type": "calls", "to": "capability:payment/Authorize", "source": "protocol", "modality": "MUST" }
+  ],
+  "annotationIndex": [{ "id": "usecase:order/Submit", "file": "src/order.ts", "symbol": "submitOrder" }]
+}
